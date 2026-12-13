@@ -112,6 +112,18 @@ test('the sentence and the new labels are translated', async ({ page }) => {
   await expect(card.locator('select').first().locator('option[value="phone-battery-below"]')).not.toHaveText('the phone battery is at or below');
 });
 
+test('abbreviated weekdays do not double the full stop and Japanese sentences have no space after 。', async ({ page }) => {
+  const rule = { id: 'p', name: 'P', enabled: true, when: 'idle', value: 5, then: 'night', days: 'tue,wed', during: '09:00-18:00' };
+  let card = (await openRules(page, 'pl', [rule])).first();
+  const pl = await sentence(card).textContent();
+  expect(pl).toContain('Tylko w dni:');
+  expect(pl).not.toMatch(/\.\./);
+  card = (await openRules(page, 'ja', [rule])).first();
+  const ja = await sentence(card).textContent();
+  expect(ja).toContain('。');
+  expect(ja).not.toMatch(/。 /);
+});
+
 test('every language has all the sentence strings and the new labels', async ({ page }) => {
   await page.goto('/settings/');
   const result = await page.evaluate(async () => {

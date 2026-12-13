@@ -5928,7 +5928,8 @@ function ruleSentence(r) {
   }
   if (r.cooldownMin > 0) out.push(sn('cooldown', { n: r.cooldownMin }));
   if (r.enabled === false) out.push(sn('off'));
-  return out.join(' ');
+  // no space after an ideographic full stop; an abbreviated weekday ("wt.") must not double the sentence's own full stop
+  return out.join(' ').replace(/([。！？]) /g, '$1').replace(/\.\.(?= |$)/g, '.');
 }
 
 function ruleSummary(r) {
