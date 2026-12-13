@@ -16,8 +16,8 @@ numbers about content come from the source files and numbers about layout come f
 marked.
 
 **The file.** `settings.html` is 8,594 lines and 640,819 bytes in one file: CSS lines 12-611, markup 612-1636 (6
-`<section>`s), 73 external scripts (the locale files, `i18n.js` and three helpers) at 1637-1709, then one inline script of about 6,900
-lines and 251 top-level functions (1710-8592). 529 `data-i18n` attributes. There is no build step, so the page is
+`<section>`s), 73 external scripts (the locale files, `i18n.js` and three helpers) at 1637-1709, then one inline script
+of about 6,900 lines and 251 top-level functions (1710-8592). 529 lines carry a `data-i18n` attribute. There is no build step, so the page is
 edited in place and served as it is, and the same file is the public demo (`pages.yml`).
 
 **Navigation.** Six sections (`pages`, `shortcuts`, `rules`, `general`, `webhooks`, `advanced`) and, inside `general`,
@@ -62,9 +62,11 @@ cells (`Math.round` of the pointer delta over the cell size in `startDrag`).
 Behaviours that do not: undo or redo (the only way back is **Revert**, which drops every unsaved edit); keyboard
 operation of the canvas (`.wb` tiles have no `tabindex` and no key handler: 0 tab stops on the canvas); multi-select
 (`selWidget` is one integer, 20 references); drop of a catalog entry onto the canvas. The last one is a trap: palette
-entries are `draggable="true"` and set a drag payload, but only a Smart Stack tile accepts it. Dropping an entry on an
-empty cell does nothing (checked: 6 widgets before, 6 after). Click-to-add puts the widget in the first free spot
-(`newWidgetSpot`).
+entries are `draggable="true"` and set a drag payload (`renderPalette`, 2817), but the four places that read it
+(`getData('application/phonebox-widget-type')`, lines 2659, 3000, 3088, 3118) are all Smart Stack handlers: a Stack tile on
+the canvas and the Stack's card list in the inspector. The canvas and its cells have no drop handler. A synthetic drop
+on the last cell of the Processes page, which has 1 widget and room, left it at 1. Click-to-add puts the widget in the
+first free spot (`addWidget`, `newWidgetSpot`).
 
 **Cost of change tracking.** `changed()` has 190 call sites, 39 of them inside per-keystroke `oninput` handlers, and
 compares `JSON.stringify(cfg)` with the saved text each time. That matters for undo (section 7).
@@ -74,14 +76,16 @@ compares `JSON.stringify(cfg)` with the saved text each time. That matters for u
 This is from source, not from the demo.
 
 - `AppPaths.EnsureConfig` copies `config.default.json` on first start. It ships **9 page entries**: `home, ai, work,
-  system, procs, deck, music` on and `focus, world` off (`DefaultPages` in `Config.cs` has 6 and applies only when the
-  list is empty). So a new user is not facing an empty state: seven pages exist from the first connect.
+  system, procs, deck, music` on and `focus, world` off (`config.default.json:185`; `DefaultPages` in `Config.cs:1511`
+  has 6 and applies only when the list is empty; the Linux and macOS defaults list the same nine). So a new user is not
+  facing an empty state: seven pages exist from the first connect.
 - Several of those pages are not useful until something is set up, and nothing says so: the weather city is
-  **Tallinn** (the Home page's clock and forecast), AI quotas and Sessions need an AI tool to be signed in on the computer,
-  the Shortcuts page runs `wt.exe`, VS Code and similar. Every connection is off (`discord`, `mail`, `mqtt`, `slack`,
+  **Tallinn** in all three default files (the Home page's clock and forecast), AI quotas and Sessions need an AI tool to
+  be signed in on the computer, and the Windows default's Shortcuts page runs `wt.exe`, VS Code and similar (the Linux
+  and macOS defaults have their own commands, with the same nine pages). Every connection is off (`discord`, `mail`, `mqtt`, `slack`,
   `steam`, ...), `lan.enabled` is `false`, and there is no `phones` entry.
-- There is no welcome, tour, checklist or "getting started" anywhere in `settings.html`, `index.html` or the app
-  (searched). `setup.ps1` opens the settings page at the end; the page opens on **Pages** (`currentRoute` defaults to
+- There is no welcome, tour, checklist or "getting started" anywhere in `settings.html`, the panel's `index.html` and
+  `main.js`, or the Android sources (searched for welcome, onboarding, tour, getting started). `setup.ps1` opens the settings page at the end; the page opens on **Pages** (`currentRoute` defaults to
   `pages`).
 - The only signal that there is no phone is the header pill (`loadInfo`: "Phone not connected") and, in System ›
   Phones, "No phone has connected yet." System is the **last** area of the index, collapsed or not.
@@ -92,9 +96,11 @@ This is from source, not from the demo.
   - **Wi-Fi only:** install the APK on the phone, then on the computer System › Wi-Fi & Tailscale: switch on, **Save**,
     **Restart to apply**, **Pair a phone over Wi-Fi** (`pairOverWifi`; before the restart it only toasts
     `s.wifi.turnOnFirst` / `s.wifi.restartFirst`), scan two QR codes. That is four actions in two places before the
-    first scan. "Paste a pairing link" (0.11.2) exists in the phone app only.
-- Seeing the result: **Open on phone** goes to the selected page, but a page that is new or changed has to be saved
-  first (the handler refuses with "Save first").
+    first scan. "Paste a pairing link" (#988, in `main` and listed under Unreleased in `CHANGELOG.md`) is in the phone app
+  only.
+- Seeing the result: **Open on phone** (`$('openPhone').onclick`, 7507) shows the selected page from the saved config
+  only. A page that was switched on but not saved is refused with "Save first"; a new page has no id until it is saved,
+  so the phone just opens the panel.
 - How a test can fake this: `/api/info` and `/api/phones` are answered by `tools/pages/demo.js` (always connected, two
   phones). 89 specs already replace `window.fetch` and 8 of them override `/api/info` (pattern:
   `tools/ui-tests/phone-choice.spec.js`, which also seeds `localStorage['pb-demo-config']`), so a first-run spec needs no
@@ -102,18 +108,20 @@ This is from source, not from the demo.
 
 ## 3. Problems found
 
+Pointers are `settings.html` line numbers unless a file is named.
+
 | # | Problem | Where |
 |---|---|---|
-| P1 | The widget list is the weakest part of the page: one substring, no word search, no ranking, no "what does it need", 163 rows with descriptions, 1.5 screens below the canvas. | `renderPalette`, `renderPageEditor` (`#peRest`) |
-| P2 | Draggable catalog entries that cannot be dropped on the canvas. | `renderPalette` (`dragstart`), `renderCanvas` (drop only for `stack`) |
-| P3 | Control Deck is 39% of the catalog in one flat category. | `widgets.json` |
-| P4 | Nothing tells a new user what to do first; the connection controls sit in the last area. | `AREAS`, `buildIndex`, section 2 |
-| P5 | The shipped pages look wrong until a city, a connection or an AI tool is set, and the page does not say which. | `config.default.json` |
-| P6 | Widgets that need an account, a key, a server, Windows or the phone's hardware give no hint before they are placed; the placed widget shows its own empty state on the phone. | `widgets.json` (no field), panel widgets |
-| P7 | The page head puts 40 controls above the canvas, so the canvas, the main object of the editor, starts 494 px down. | `renderPageEditor` (`#peHead`) |
-| P8 | The canvas cannot be used with a keyboard; an assistive-technology user can only edit numbers in the inspector. | `renderCanvas` (`.wb`) |
-| P9 | One wrong drag or Remove cannot be taken back except by Revert. | `changed`, `startDrag`, `renderInspector` |
-| P10 | Two searches that do not know each other: a widget that needs the "Slack" card cannot lead to it, and the index cannot find a widget. | `filterIndex`, `renderPalette` |
+| P1 | The widget list is the weakest part of the page: one substring, no word search, no ranking, no "what does it need", 163 rows with descriptions, 1.5 screens below the canvas. | `settings.html:2807 renderPalette`, `:2462 renderPageEditor` (`#peRest`) |
+| P2 | Draggable catalog entries that cannot be dropped on the canvas. | `:2817 renderPalette` (`dragstart`), `:2656 renderCanvas` (drop for `stack` only) |
+| P3 | Control Deck is 39% of the catalog in one flat category. | `agent/PhoneBox.Agent/widgets.json` (`category`) |
+| P4 | Nothing tells a new user what to do first; the connection controls sit in the last area. | `:8336 AREAS`, `:8439 buildIndex`, section 2 |
+| P5 | The shipped pages look wrong until a city, a connection or an AI tool is set, and the page does not say which. | `config.default.json:24` (weather), `:185` (pages) |
+| P6 | Widgets that need an account, a key, a server, Windows or the phone's hardware give no hint before they are placed; the placed widget shows its own empty state on the phone. | `widgets.json` (no field); `:8524 filterIndex` shows only titles and values |
+| P7 | The page head puts 40 controls above the canvas, so the canvas, the main object of the editor, starts 494 px down. | `:2416 renderPageEditor` (`#peHead`) |
+| P8 | The canvas cannot be used with a keyboard; an assistive-technology user can only edit numbers in the inspector. | `:2617 renderCanvas` (`.wb`, around 2640) |
+| P9 | One wrong drag or Remove cannot be taken back except by Revert. | `:1986 changed`, `:2701 startDrag`, `:2838 renderInspector` |
+| P10 | Two searches that do not know each other: a widget that needs the "Slack" card cannot lead to it, and the index cannot find a widget. | `:8524 filterIndex`, `:2807 renderPalette` |
 
 ## 4. The plan: six pull requests
 
@@ -153,12 +161,13 @@ Stays untouched: `widgets.json`, the agent, the grid, the inspector, templates, 
 ### PR 2. A first-run guide (M, 3-4 days)
 
 Scope: a card at the top of **Pages** and a "Setup guide" row in the index (Layout area) that reopens it. Details in
-[section 5](#5-the-first-run-guide). Settings page and docs only; the agent is not changed, the restart and pairing calls
-already exist.
-Strings: about 30. Risks: the trigger must not fire for an existing user (see section 5), the "Turn on Wi-Fi pairing"
-step changes `lan.enabled` and restarts the agent, so it asks first and shows what it will do. Tests: seed
-`pb-demo-config`, fake `/api/info` and `/api/phones` as `phone-choice.spec.js` does. Stays untouched: pairing
-implementation, templates files, the page list semantics.
+[section 5](#5-the-first-run-guide). Settings page and docs only; no agent change is needed, because the restart and
+pairing calls already exist (an exact "a phone has connected" flag would need one, see question 2).
+Strings: about 30. Risks: the trigger is best effort and must not fire for an existing user (section 5); the "Turn on
+Wi-Fi pairing" step changes `lan.enabled` and restarts the agent, so it asks first and says what it will do; "Pick a
+look" adds pages, so it must never delete or duplicate one. Tests: seed `pb-demo-config`, fake `/api/info` and
+`/api/phones` as `phone-choice.spec.js` does. Stays untouched: the pairing implementation, `templates.json` and
+`widgets.json`, the agent, and the meaning of the page list (nothing is deleted, ids and the home page are kept).
 
 ### PR 3. The editor's layout (M, 2-3 days)
 
@@ -188,6 +197,8 @@ requires a translation of `name`, `desc`, `category` and option labels in all la
 Risks: wrong or stale badges are worse than none (see the test); English-only `keywords` are searchable in English only.
 Tests: every widget declares `needs` (an empty list is a statement); values are in the vocabulary; every `setup` slug is
 a real card in the page; a changed vocabulary fails the spec; a badge links to its card.
+Stays untouched: the agent, the panel, how widgets are placed or saved, the option editor, templates, and the plugin
+manifest (no new field for plugins).
 
 ### PR 5. Keyboard operation of the canvas (M, 1.5-2 days)
 
@@ -195,13 +206,15 @@ Scope in [section 7](#7-layout-editor-improvements). Strings: about 6 (an `aria-
 announcements). Risks: Upright auto layout, tablet rows clipped below the phone's 6 rows, RTL (the canvas is forced to
 `direction: ltr`, so ArrowRight is always +x). Tests: arrows move a widget by one cell and stop at the edge and at a
 neighbour; Shift+arrow resizes down to `minW` / `minH`; Delete and Ctrl+D; Upright and Tablet views; one tab stop per
-widget.
+widget. Stays untouched: pointer drag, swap and resize behaviour, the saved layout format, the inspector's fields and
+the catalog.
 
 ### PR 6. Undo and redo for the layout (M-L, 3-4 days)
 
 Scope in section 7. Last because it touches the most call sites and needs the most care. Strings: about 4. Tests: undo
 after drag, add, remove, duplicate, template replace and page delete; redo; undo does not fire in a text field; the
-history is dropped on Save, Revert and when the page loads a newer config; the 50-step cap.
+history is dropped on Save, Revert and when the page loads a newer config; the 50-step cap. Stays untouched: what Save
+sends, `Revert`, uploads, plugins, the agent and the panel (the stack lives only in the page).
 
 ### Not planned, and why
 
@@ -216,11 +229,21 @@ history is dropped on Save, Revert and when the page loads a newer config; the 5
 
 ## 5. The first-run guide
 
-**Trigger.** Show when all hold: the agent has never seen a phone (`/api/phones` is empty and `/api/info.connected` is
-false), `localStorage['pb-guide-done']` is not set, and the layout is the shipped one (same page ids and order as the
-default; an edited layout means an existing user). The guide always offers **Skip** and **Don't show again**; the index
-row **Setup guide** reopens it at any time.
-Where it lives: a card above the page tabs on **Pages**, not a modal, so the editor stays reachable.
+**Trigger.** Best effort, from what the page can see. All of these must hold:
+
+- no phone is connected now (`/api/info.connected` is false), none was seen since the agent started and none is
+  remembered for Wi-Fi ADB (`/api/phones` is empty and `info.wifiAdb.phones` is empty). Note that `/api/phones`
+  (`Program.cs:1738`) is the in-memory `PhoneRegistry` plus the phones in `config.phones`, which exist only when a phone
+  was named or given pages, so an agent restart forgets a phone nobody configured;
+- the pages are still the shipped ones. This is a constant in `settings.html`: the nine template ids of
+  `config.default*.json`, matched against each saved page by its widget types (a saved page no longer carries its
+  template id). A spec reads the three default files and fails when they stop agreeing with the constant;
+- `localStorage['pb-guide-done']` is not set.
+
+The leftover case is a user on untouched defaults whose phone is simply off after a reboot: the card shows once and
+**Don't show again** ends it. An exact answer needs the agent to record "a phone has connected" in the config (question 2).
+The guide always offers **Skip** and **Don't show again**; the index row **Setup guide** reopens it at any time. It lives
+in a card above the page tabs on **Pages**, not a modal, so the editor stays reachable.
 
 **Steps** (each shows a tick when its state is true, read from data the page already polls every 5 s in `loadInfo`):
 
@@ -234,8 +257,12 @@ Where it lives: a card above the page tabs on **Pages**, not a modal, so the edi
      first QR, then scan the second or use **Paste a pairing link**.
 2. **Pick a look.** Show four to six "looks" built from templates that already exist, drawn with `miniMap`: for example
    *Desk* (`home`, `system`, `music`), *Work and AI* (`work`, `ai`, `devops`), *Calm* (`clock`, `calm`, `ambient`),
-   *Control deck* (`audio-deck`, `system-deck`, `music-deck`), and **Keep the standard pages**. A look turns its pages on
-   and the others off (the `enabled` flag; nothing is deleted) and orders them first. The step also asks for the city
+   *Control deck* (`audio-deck`, `system-deck`, `music-deck`), and **Keep the standard pages**. Only *Desk* is made of
+   pages the install already has; the other looks use templates that are not among the nine shipped pages. So a look
+   does three things: it keeps and enables the pages it names that exist, **adds** the ones that do not (from their
+   template, never a second copy of one already there), and turns every other page off with the `enabled` flag. Its
+   pages come first. Nothing is deleted, so **Keep the standard pages** or a later look brings the old ones back with
+   their edits. The step also asks for the city
    (the existing weather search, `citySearch`, `weather.city`) because the default is Tallinn. A short note lists what a
    page still needs ("Sessions needs an AI tool signed in on this computer" with a link to the card).
    The look table is a small constant in `settings.html` mapping a name to template ids; no new template file, and a
@@ -250,8 +277,9 @@ until a phone connects.
 
 Strings about 30. Docs: `SETUP.md` §2 and `GUIDE.md` "Layout editor & settings" get a short "Setup guide" paragraph.
 Tests: a new user (fake `/api/phones` empty, connected false) sees it; an existing user (a phone in the list, or an
-edited layout) does not; Skip and Don't show again persist; a look changes only `enabled` and order; the Wi-Fi button
-asks before it saves and restarts; the connected state ticks step 1.
+edited layout) does not; Skip and Don't show again persist; a look adds missing template pages once, never deletes or
+duplicates a page, and only changes `enabled` and order on the existing ones; the Wi-Fi button asks before it saves and
+restarts; the connected state ticks step 1; the shipped-pages constant equals the three default files.
 
 ## 6. The catalog proposal
 
@@ -295,7 +323,7 @@ What can be done without a rewrite, honestly priced (my estimates, focused days)
 | Keyboard moves and resize | No (0 tab stops) | M, 1.5-2 d | Make each `.wb` a button with `tabindex` (one stop per widget, roving), `aria-label` with name and "column 3, row 2, 3 by 2"; arrows move one cell, Shift+arrows resize, Delete removes, Ctrl+D duplicates, Esc deselects. Reuse the validated path of the inspector's number fields (bounds + `overlaps` + the Upright plan) by lifting it into one `tryPlace(page, widget, rect)` function that both call, instead of a second implementation. |
 | Duplicate widget | Yes (inspector `s.js.dup`) | S | Only a shortcut (Ctrl+D) and "copy to page..." are new; the second is S, 0.5 d, skip unless asked. |
 | Snap | Yes, inherent | none | Drags move in whole cells. The real gap is P2 (drop from the catalog), done in PR 1. |
-| Undo / redo | No (Revert only) | M-L, 3-4 d | Snapshot `JSON.stringify(cfg.pages)` (12 KB for 33 pages here, so 50 steps is under 1 MB). Push a snapshot at **gesture ends**, not from `changed()` (190 call sites, 39 on keystrokes): drag finish, add, remove, duplicate, leave-off, clear, template, page add, delete, reorder; option edits coalesce by widget and 800 ms of idle. Ctrl+Z / Ctrl+Shift+Z only when focus is not in a text field. Restore through `fitPages`, clamp `selPage`, `renderPages`. |
+| Undo / redo | No (Revert only) | M-L, 3-4 d | Snapshot `JSON.stringify({ pages: cfg.pages, homePage: cfg.display.homePage })` (12 KB for 33 pages here, so 50 steps is under 1 MB). Push a snapshot at **gesture ends**, not from `changed()` (190 call sites, 39 on keystrokes): drag finish, add, remove, duplicate, leave-off, clear, template, page add, delete, reorder; option edits coalesce by widget and 800 ms of idle. Ctrl+Z / Ctrl+Shift+Z only when focus is not in a text field. Restore through `fitPages`, clamp `selPage`, `renderPages`. |
 | Multi-select | No | L, 5+ d | Not planned (section 4). |
 
 What undo cannot restore, because it is not in `cfg`: page pictures and the wallpaper and font uploads (saved by their
@@ -306,14 +334,16 @@ is the new base), which keeps it consistent with `saved` and `cfgVersion` (a sav
 
 ## 8. Open questions
 
-1. **First-run "Pick a look": add or replace?** The shipped config already has 7 pages on. Recommendation: replace
-   nothing. A look sets `enabled` and the order, and no page is ever deleted, so the standard pages are one click away
-   and nothing is lost. Only offered while the layout is still the shipped one.
-2. **Where does the guide remember it is done?** Recommendation: `localStorage` on the settings origin plus the fact
-   that no phone was ever seen, with no new config key and no agent change. The cost is that a second browser may show
-   the card again to someone who never connected a phone; that is acceptable, and **Don't show again** covers it. A
-   config key (`setup.done`) is the alternative if you want one answer across browsers; it needs an agent change and a
-   schema entry in three default files.
+1. **First-run "Pick a look": add or replace?** The shipped config already has 7 pages on, and most looks need
+   templates that are not among them. Recommendation: add and switch, never delete. A look adds the pages it needs, turns
+   the others off (`enabled: false`) and puts its own first, so the standard pages stay one click away with their edits.
+   Only offered while the layout is still the shipped one.
+2. **How does the guide know it is a first run?** Recommendation: start page-only and best effort (no phone connected,
+   none seen since the agent started, none remembered, shipped pages, `localStorage` flag), with no agent change. The
+   cost is that someone on untouched defaults whose phone is off sees the card once. The exact alternative is a small
+   agent change: record "a phone has connected" in the config when the first one does (a field, declared in the three
+   default files), after which the trigger is exact and works across browsers. Add it only if the best-effort version
+   shows the card to people it should not.
 3. **Is a hand-curated `needs` field in `widgets.json` acceptable as a standing duty?** Each new widget would state its
    needs, enforced by a test. Recommendation: yes, with the four-value vocabulary above and the `setup` slug; the
    alternative (no badges, search only) leaves P6 open.
