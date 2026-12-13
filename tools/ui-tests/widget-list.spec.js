@@ -4,16 +4,16 @@ const { test, expect } = require('@playwright/test');
 
 const PAGE = { id: 'p1', title: 'One', widgets: [] };
 
-async function open(page, { pages = [PAGE], language = 'en', screen = 'phone', recent = null } = {}) {
+async function open(page, { pages = [PAGE], language = 'en', screen = 'phone', recent = null, display = {} } = {}) {
   // tall enough for the list and the canvas to be on screen together: a drag cannot scroll between them
   await page.setViewportSize({ width: 1300, height: screen === 'upright' ? 3200 : 2000 });
   await page.goto('/panel/style.css');
-  await page.evaluate(({ pages, language, screen, recent }) => {
+  await page.evaluate(({ pages, language, screen, recent, display }) => {
     localStorage.clear();
     localStorage.setItem('pb-editor-screen', screen);
     if (recent) localStorage.setItem('pb-recent-widgets', JSON.stringify(recent));
-    localStorage.setItem('pb-demo-config', JSON.stringify({ display: { language, theme: 'default', idleReturnSec: 0 }, pages }));
-  }, { pages, language, screen, recent });
+    localStorage.setItem('pb-demo-config', JSON.stringify({ display: { language, theme: 'default', idleReturnSec: 0, ...display }, pages }));
+  }, { pages, language, screen, recent, display });
   await page.goto('/settings/#pages');
   await expect(page.locator('#palette .pal').first()).toBeVisible();
 }
@@ -241,6 +241,17 @@ test('a widget that does not fit whole is dropped smaller, down to its minimum, 
   expect(note.x).toBe(0);
   expect(note.w).toBe(d.minW);
   expect(note.y + note.h).toBeLessThanOrEqual(6);
+});
+
+test('on a tablet view, a drop on a row below the phone\'s six lands there, and without tablet rows there are only six', async ({ page }) => {
+  await open(page, { screen: 'tablet', display: { tabletRows: true } });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-rows', '10');
+  await search(page, 'note');
+  const d = await def(page, 'note');
+  await dropOn(page, page.locator('#palette .pal[data-type="note"]'), 2, 9);
+  expect(await placed(page)).toEqual([{ type: 'note', x: 2, y: 10 - d.h, w: d.w, h: d.h, upright: undefined }]);
+  await open(page, { screen: 'tablet' }); // the setting is off: every screen shows the phone's page
+  await expect(page.locator('#canvas')).toHaveAttribute('data-rows', '6');
 });
 
 test('dropping on a Smart Stack tile still adds to the stack and not to the page', async ({ page }) => {
