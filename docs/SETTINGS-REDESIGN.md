@@ -151,8 +151,10 @@ Risks: 6 specs touch the list (`arabic-settings`, `controls`, `icon-alignment`, 
 `upright`), so `#palette`, `#palSearch` and `.pal` stay. RTL (the list is right-aligned; chips need `margin-inline`).
 Plugin entries keep their mark. Drop must respect the Upright and Tablet views, where free cells differ.
 
-Tests (Playwright, in a new `catalog-search.spec.js`): "cpu gpu" finds the metric widgets; "weather forecast" finds
-Weather and Forecast; a Turkish query finds a widget by its translated name and by its English name; a diacritic query;
+Tests (Playwright, in a new `catalog-search.spec.js`): "weather forecast" finds Weather and Forecast by name; a query
+no widget matches in full ("cpu gpu": the words live in option labels and the `stat` widget's name does not carry
+both) falls back to the widgets that match any word and says so, and the strict AND result for it arrives with the
+`keywords` field in PR 4; a Turkish query finds a widget by its translated name and by its English name; a diacritic query;
 ranking puts an exact name first; Recent survives a reload and is capped at 8; a drop on a free cell places the widget
 there and a drop on an occupied cell places nothing; the existing six specs unchanged.
 
@@ -236,8 +238,9 @@ sends, `Revert`, uploads, plugins, the agent and the panel (the stack lives only
   (`Program.cs:1738`) is the in-memory `PhoneRegistry` plus the phones in `config.phones`, which exist only when a phone
   was named or given pages, so an agent restart forgets a phone nobody configured;
 - the pages are still the shipped ones. This is a constant in `settings.html`: the nine template ids of
-  `config.default*.json`, matched against each saved page by its widget types (a saved page no longer carries its
-  template id). A spec reads the three default files and fails when they stop agreeing with the constant;
+  `config.default*.json`, matched against each saved page by its widget types **and** each widget's position, size
+  and options (a saved page no longer carries its template id), so a moved or re-optioned widget counts as an edited
+  layout. A spec reads the three default files and fails when they stop agreeing with the constant;
 - `localStorage['pb-guide-done']` is not set.
 
 The leftover case is a user on untouched defaults whose phone is simply off after a reboot: the card shows once and
@@ -252,8 +255,10 @@ in a card above the page tabs on **Pages**, not a modal, so the editor stays rea
      `devices` (seen), `unauthorized` (tap Allow on the phone), `usbProblem`, `appMissing` with the existing **Install
      the phone app** button. Ticks when `connected` is true.
    - *Wi-Fi (no cable)*: one button, **Turn on Wi-Fi pairing**. It states what it does ("switches on Wi-Fi, saves, restarts
-     the agent for a moment"), sets `lan.enabled`, saves, calls the restart that **Restart to apply** calls, then opens
-     the existing `pairOverWifi` dialog (two QR codes, copy link). It names the phone-side step: install the app from the
+     the agent for a moment"), sets `lan.enabled`, saves, calls the restart that **Restart to apply** calls. That
+     handler starts a delayed poll and reloads the page, so a call placed after it cannot open anything. The step
+     instead writes a handoff flag (`sessionStorage['pb-guide-resume'] = 'pair'`) before the restart; when the
+     reloaded page finishes `loadInfo`, it reads and clears the flag and opens the existing `pairOverWifi` dialog (two QR codes, copy link). It names the phone-side step: install the app from the
      first QR, then scan the second or use **Paste a pairing link**.
 2. **Pick a look.** Show four to six "looks" built from templates that already exist, drawn with `miniMap`: for example
    *Desk* (`home`, `system`, `music`), *Work and AI* (`work`, `ai`, `devops`), *Calm* (`clock`, `calm`, `ambient`),
@@ -268,7 +273,9 @@ in a card above the page tabs on **Pages**, not a modal, so the editor stays rea
    The look table is a small constant in `settings.html` mapping a name to template ids; no new template file, and a
    test checks every id exists in `templates.json`.
 3. **See it on your phone.** **Save and open on phone** runs the existing save and the `openPhone` handler
-   (it wakes the phone over USB and shows the first page, so the "Save first" refusal cannot happen). Ticks when saved
+   (it wakes the phone over USB). `openPhone` shows `cfg.pages[selPage]`, not the first page, so the step first selects
+   the page the chosen look puts first, and it opens the phone only when the save returned true; on a failed save
+   the step shows the error and stays unticked. Ticks when saved
    and connected: "Showing Home on <phone name>". Then two links: **Add widgets** (scrolls to the catalog) and
    **Live preview**.
 
@@ -323,7 +330,8 @@ What can be done without a rewrite, honestly priced (my estimates, focused days)
 | Keyboard moves and resize | No (0 tab stops) | M, 1.5-2 d | Make each `.wb` a button with `tabindex` (one stop per widget, roving), `aria-label` with name and "column 3, row 2, 3 by 2"; arrows move one cell, Shift+arrows resize, Delete removes, Ctrl+D duplicates, Esc deselects. Reuse the validated path of the inspector's number fields (bounds + `overlaps` + the Upright plan) by lifting it into one `tryPlace(page, widget, rect)` function that both call, instead of a second implementation. |
 | Duplicate widget | Yes (inspector `s.js.dup`) | S | Only a shortcut (Ctrl+D) and "copy to page..." are new; the second is S, 0.5 d, skip unless asked. |
 | Snap | Yes, inherent | none | Drags move in whole cells. The real gap is P2 (drop from the catalog), done in PR 1. |
-| Undo / redo | No (Revert only) | M-L, 3-4 d | Snapshot `JSON.stringify({ pages: cfg.pages, homePage: cfg.display.homePage })` (12 KB for 33 pages here, so 50 steps is under 1 MB). Push a snapshot at **gesture ends**, not from `changed()` (190 call sites, 39 on keystrokes): drag finish, add, remove, duplicate, leave-off, clear, template, page add, delete, reorder; option edits coalesce by widget and 800 ms of idle. Ctrl+Z / Ctrl+Shift+Z only when focus is not in a text field. Restore through `fitPages`, clamp `selPage`, `renderPages`. |
+| Undo / redo | No (Revert only) | M-L, 3-4 d | Snapshot `JSON.stringify({ pages: cfg.pages, homePage: cfg.display.homePage })` (12 KB for 33 pages here, so 50 steps is under 1 MB). Push a snapshot at **gesture ends**, not from `changed()` (190 call sites, 39 on keystrokes): drag finish, add, remove, duplicate, leave-off, clear, template, page add, delete, reorder, **import** (it replaces
+every page, so it is one undoable step); option edits coalesce by widget and 800 ms of idle. Ctrl+Z / Ctrl+Shift+Z only when focus is not in a text field. Restore through `fitPages`, clamp `selPage`, `renderPages`. |
 | Multi-select | No | L, 5+ d | Not planned (section 4). |
 
 What undo cannot restore, because it is not in `cfg`: page pictures and the wallpaper and font uploads (saved by their
@@ -337,7 +345,9 @@ is the new base), which keeps it consistent with `saved` and `cfgVersion` (a sav
 1. **First-run "Pick a look": add or replace?** The shipped config already has 7 pages on, and most looks need
    templates that are not among them. Recommendation: add and switch, never delete. A look adds the pages it needs, turns
    the others off (`enabled: false`) and puts its own first, so the standard pages stay one click away with their edits.
-   Only offered while the layout is still the shipped one.
+   Only offered while the layout is still the shipped one, or was last changed by a look: the guide remembers the
+   chosen look (`localStorage['pb-guide-look']`), so choosing another look or **Keep the standard pages** stays
+   available afterwards, and any other edit ends the offer.
 2. **How does the guide know it is a first run?** Recommendation: start page-only and best effort (no phone connected,
    none seen since the agent started, none remembered, shipped pages, `localStorage` flag), with no agent change. The
    cost is that someone on untouched defaults whose phone is off sees the card once. The exact alternative is a small
