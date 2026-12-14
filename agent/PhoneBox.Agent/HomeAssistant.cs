@@ -573,6 +573,8 @@ public sealed class HomeAssistant(ConfigStore config, ILogger<HomeAssistant> log
     private HttpRequestMessage Request(HttpMethod method, string path, HomeAssistantConfig? settings = null)
     {
         var ha = settings ?? config.Get().HomeAssistant;
+        // the Home Assistant extension off: nothing leaves this computer, whatever the address and token say
+        if (!ha.Enabled) throw new InvalidOperationException("Home Assistant is turned off (Settings › Extensions)");
         if (!Uri.TryCreate(ha.Url, UriKind.Absolute, out var address)
             || address.Scheme is not ("http" or "https"))
             throw new InvalidOperationException("Home Assistant address must be an absolute HTTP or HTTPS URL");

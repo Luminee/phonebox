@@ -31,7 +31,8 @@ public sealed class ChargeGuard(ConfigStore config, HomeAssistant ha, PushStore 
 
     // The entity and the connection come from one settings snapshot, so a save in between cannot pair an old entity
     // with a new server.
-    private static HaTarget Target(AgentConfig cfg) => new(cfg.Charge.Entity, cfg.HomeAssistant.Url, cfg.HomeAssistant.Token);
+    // the Home Assistant extension off: battery care does not call it, and says so
+    private static HaTarget Target(AgentConfig cfg) => new(cfg.Charge.Entity, cfg.HomeAssistant.Enabled ? cfg.HomeAssistant.Url : null, cfg.HomeAssistant.Token);
 
     /// <summary>Whether the supply a test asked for (its settings and server) is still the configured one.</summary>
     private static bool SameSupplySettings(ChargeConfig requested, string? requestedUrl, AgentConfig current) =>

@@ -40,7 +40,10 @@ public sealed class CalendarMonitor(ConfigStore config, ILogger<CalendarMonitor>
         var wakes = Wake.Count;
         while (!ct.IsCancellationRequested)
         {
-            var sources = config.Get().Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+            // the Calendars extension off: the sources stay saved, and an empty list clears what the widget showed
+            var sources = config.Get().Calendar.Enabled
+                ? config.Get().Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList()
+                : [];
             var key = string.Join("|", sources.Select(s => s.Url + s.Name + s.Color));
             // every 10 minutes, right after the calendars change, and on /api/refresh
             if (key != _sourcesKey || DateTime.UtcNow >= next || Wake.Count != wakes)

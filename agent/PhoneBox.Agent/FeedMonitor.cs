@@ -100,9 +100,12 @@ public sealed class FeedMonitor(ConfigStore config, ILogger<FeedMonitor> log) : 
         Publish(Sources()); // a completed request can outlive a feed rename or removal
     }
 
-    private List<FeedSource> Sources() => config.Get().Feeds
-        .Where(f => !string.IsNullOrWhiteSpace(f.Url))
-        .GroupBy(f => f.Url, StringComparer.Ordinal).Select(g => g.First()).ToList();
+    // the News feeds extension off: the sources stay saved, and an empty list clears what the widget showed
+    private List<FeedSource> Sources() => config.Get().Feed.Enabled
+        ? config.Get().Feeds
+            .Where(f => !string.IsNullOrWhiteSpace(f.Url))
+            .GroupBy(f => f.Url, StringComparer.Ordinal).Select(g => g.First()).ToList()
+        : [];
 
     private async Task FetchAsync(FeedSource src, FeedState st, CancellationToken ct)
     {

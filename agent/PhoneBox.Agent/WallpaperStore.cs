@@ -10,9 +10,9 @@ namespace PhoneBox.Agent;
 /// </summary>
 public sealed class WallpaperStore(string? dir = null, string name = "wallpaper", string noun = "wallpaper")
 {
-    /// <summary>4 MB: a phone decodes the whole picture into memory, and the app fetches it again on each panel
-    /// reload, so a smaller picture (a phone screen needs no more than about 2400 px) is kinder to both.</summary>
-    public const int MaxBytes = 4 * 1024 * 1024;
+    /// <summary>No size limit: the body is read to its end. A picture is the user's own upload on the local link, so a
+    /// large one is accepted; the only ceiling left is what a single byte[] can hold (~2 GB).</summary>
+    public const int MaxBytes = int.MaxValue;
 
     private static readonly Dictionary<string, string> ExtensionByContentType = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -91,7 +91,7 @@ public sealed class WallpaperStore(string? dir = null, string name = "wallpaper"
     /// or application/octet-stream for a valid picture.</remarks>
     public string? Save(byte[]? bytes)
     {
-        if (bytes is null) return $"The picture is larger than {MaxBytes / (1024 * 1024)} MB";
+        if (bytes is null) return "The picture could not be read: it does not fit in memory on this computer";
         if (bytes.Length == 0) return "The file is empty";
         if (ExtensionByContentType.Values.FirstOrDefault(e => LooksValid(e, bytes)) is not { } ext)
             return "Only JPEG, PNG or WEBP pictures are supported";

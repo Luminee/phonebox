@@ -56,6 +56,34 @@ nav a:hover { background: var(--panel-2); }
 nav a.on { background: var(--panel); box-shadow: var(--shadow); font-weight: 600; border: 1px solid var(--line); }
 section { display: none; }
 section.on { display: block; }
+/* the open section's own tabs: one chip per setting on screen, stuck under the header, lit where the reader is */
+.secnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; padding: 6px 0 8px;
+  position: sticky; top: var(--hdr-h, 61px); z-index: 6;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.secnav[hidden] { display: none; }
+.secnav button { flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px;
+  padding: 4px 11px; font-size: 12.5px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.secnav button:hover { color: var(--text); background: var(--panel-2); }
+.secnav button.on { color: var(--accent-ink); background: var(--accent); border-color: transparent; font-weight: 650; }
+/* extensions: a catalogue row that switches a feature's own card on and off */
+.ext-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--panel-2); }
+.ext-row + .ext-row { margin-top: 6px; }
+.ext-row .ext-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext-row .ext-type { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.ext-row .st { flex: none; min-width: 46px; text-align: end; font-size: 11.5px; color: var(--muted); }
+/* one heading per kind of extension */
+.ext-block + .ext-block { margin-top: 14px; }
+/* a group heading is a button: it says how many rows it holds and folds them away */
+.ext-group { display: flex; width: 100%; align-items: center; gap: 8px; margin: 0 0 6px; padding: 4px 2px;
+  border: 0; background: transparent; cursor: pointer; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); font-weight: 700; text-align: start; }
+.ext-group .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext-group .ext-count { flex: none; font-size: 10.5px; letter-spacing: 0; border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; line-height: 15px; }
+.ext-group::after { content: ''; width: 6px; height: 6px; flex: none; margin-inline-start: 2px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
+.ext-group[aria-expanded="false"]::after { transform: rotate(-45deg); }
+.ext-group:hover { color: var(--text); }
+.ext-rows[hidden] { display: none; }
 h2 { font-size: 20px; margin: 0 0 4px; }
 .lead { color: var(--muted); margin: 0 0 18px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px; margin-bottom: 14px; }
@@ -475,7 +503,8 @@ nav a { border: 1px solid transparent; padding: 10px 12px; }
 .pill { transition: background-color .2s ease, border-color .2s ease; }
 .pill.on i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
 .pill.on { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
-.lead { font-size: 13px; line-height: 1.55; max-width: 78ch; }
+/* the intro text is never cut short: it takes the whole column and wraps in full */
+.lead { font-size: 13px; line-height: 1.55; max-width: none; width: 100%; }
 .palette, .modal-box { overscroll-behavior: contain; }
 
 /* a button that is working says so without changing size */
@@ -523,24 +552,48 @@ nav a.on::before { color: var(--accent); }
 /* the index is taller than the window: it scrolls inside its column, so opening a setting keeps the list where it was */
 /* the column starts under the sticky header and ends at the window's bottom edge; --hdr-h is the header's measured
    height, so a taller header on a touch screen pushes the list down instead of covering it */
-#nav { position: sticky; top: var(--hdr-h, 61px); align-self: start; max-height: calc(100vh - var(--hdr-h, 61px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+/* room for the bar and a gap in front of it, so rows and their guide lines never touch the scrollbar */
+#nav { position: sticky; top: var(--hdr-h, 61px); align-self: start; max-height: calc(100vh - var(--hdr-h, 61px) - 24px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 30px;
+  padding-inline-end: 8px; scrollbar-gutter: stable; scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 32%, transparent) transparent; }
+/* the same thin bar in Chromium and WebKit: a rounded thumb that fades in on hover, on no track */
+#nav::-webkit-scrollbar { width: 8px; height: 8px; }
+#nav::-webkit-scrollbar-track { background: transparent; margin-block: 4px; }
+#nav::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 26%, transparent); border-radius: 999px;
+  border: 2px solid transparent; background-clip: padding-box; }
+#nav::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 48%, transparent); background-clip: padding-box; }
 .idx-filter { position: relative; margin-bottom: 12px; }
 .idx-filter input { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; padding-inline-start: 30px; font-size: 13px; }
 .idx-filter input:focus { border-color: var(--accent); }
 .idx-filter .ico { position: absolute; inset-inline-start: 9px; top: 8px; width: 14px; height: 14px; color: var(--muted); }
-.idx-group { margin-bottom: 12px; }
-.idx-title, .idx-sub { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px;
-  border: 0; border-radius: 8px; background: transparent; text-align: start; font: inherit; font-size: 11px; letter-spacing: .07em;
+.idx-group { margin-bottom: 6px; }
+/* a heading and the rows it holds are two levels: the next group starts with a rule, so the eye sees where one ends */
+.idx-group + .idx-group { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.idx-title, .idx-sub { position: sticky; top: 0; z-index: 2; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px;
+  border: 0; border-radius: 8px; background: var(--bg); text-align: start; font: inherit; font-size: 11px; letter-spacing: .07em;
   text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 4px 10px; cursor: pointer; }
+.idx-title .nm, .idx-sub .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* how many rows the group holds, so a collapsed group still says what it contains */
+.idx-count { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0; color: var(--muted); opacity: .8;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; line-height: 16px; }
+.idx-count[hidden] { display: none; }
 .idx-title:hover:not(:disabled), .idx-sub:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
 .idx-title:disabled, .idx-sub:disabled { cursor: default; opacity: 1; }
+.idx-group.active > .idx-title { color: var(--text); }
+.idx-group.active > .idx-title .idx-count { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 @media (pointer: coarse) { .idx-title, .idx-sub { min-height: 44px; } }
 .idx-title::after, .idx-sub::after { content: ''; width: 6px; height: 6px; margin-inline-end: 3px; flex: none;
   border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
 .idx-title[aria-expanded="false"]::after, .idx-sub[aria-expanded="false"]::after { transform: rotate(-45deg); }
 [dir="rtl"] .idx-title[aria-expanded="false"]::after, [dir="rtl"] .idx-sub[aria-expanded="false"]::after { transform: rotate(135deg); }
 .idx-links[hidden] { display: none; }
-.idx-group a { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 13px; }
+/* one step in, behind a guide line: a row never lines up with its heading again */
+.idx-links { margin-inline-start: 9px; padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
+.idx-group a, .idx-rest a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px;
+  text-decoration: none; color: var(--text); }
+.idx-group a:hover, .idx-rest a:hover { background: var(--panel-2); }
+.idx-group a.on, .idx-rest a.on { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); font-weight: 650; }
+@media (pointer: coarse) { .idx-group a, .idx-rest a { min-height: 40px; } }
 .idx-group a .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .idx-group a .st { flex: none; font-size: 11px; color: var(--muted); max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .idx-group a[hidden], .idx-group[hidden], .idx-rest[hidden], .idx-rest a[hidden] { display: none; }
@@ -715,6 +768,12 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 
     <section id="general">
       <h2 data-i18n="s.nav.general">General</h2>
+      <div class="card" data-area="extensions" id="extensionsCard">
+        <h3 data-i18n="s.ext.title">Extensions</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.ext.lead">Turn an extension on to show the settings it owns. A disabled extension keeps its saved settings, but its card and its row in the index go away until it is on again.</p>
+        <div id="extensionList"></div>
+        <div class="row" style="margin:12px 0 0"><button type="button" class="btn sm" id="extToggleAll" data-i18n="s.ext.collapseAll">Collapse all</button></div>
+      </div>
       <div class="card" data-area="system" id="appearanceSettings"></div>
       <input type="file" id="customFontFile" accept=".ttf,.otf,.woff2,font/ttf,font/otf,font/woff2" style="display:none">
       <div class="card" data-area="system" id="controlSettings"></div>
@@ -752,8 +811,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:8px 0 0" data-i18n="s.weather.openMeteoHint">The phone asks Open-Meteo for this location only while a page has a widget that uses the weather (weather, forecast, sun &amp; moon, a clock with its weather line, Custom HTML).</p>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="pingCard">
         <h3 data-i18n="s.ping.title">Ping</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="ping.enabled" aria-labelledby="pingExtLabel"><span></span></label> <span id="pingExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <div class="field"><label data-i18n="s.ping.label">Host pinged every 5 seconds for the ping metric and the "ping high" rule (empty = off)</label>
           <input type="text" data-bind="ping.host" placeholder="off" spellcheck="false" autocomplete="off"></div>
         <div class="field" style="margin-top:10px"><label data-i18n="s.net.adapters">Network adapters counted by the network meters</label>
@@ -776,8 +836,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="calendarsCard">
         <h3 data-i18n="s.calendars.title">Calendars</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="calendar.enabled" aria-labelledby="calExtLabel"><span></span></label> <span id="calExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.cal.hint">For the <b>Agenda</b> widget and calendar rules. Paste an iCalendar (ICS) address:
           Google Calendar › Settings › your calendar › <i>Secret address in iCal format</i>; Outlook › Settings › Calendar › Shared calendars ›
           <i>Publish a calendar</i> (ICS link); iCloud › share as a public calendar (<code>webcal://</code> works). The addresses stay on this computer.</p>
@@ -785,8 +846,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <button class="btn sm" id="calAdd" data-i18n="s.calendars.add">＋ Add a calendar</button>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="photosCard">
         <h3 data-i18n="s.photos.title">Photo frame</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="photos.enabled" aria-labelledby="photosExtLabel"><span></span></label> <span id="photosExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <div class="field"><label data-i18n="s.photos.source">Photos from</label>
           <select id="photosSource" data-bind="photos.source"><option value="folder" data-i18n="s.photos.sourceFolder">A folder on this computer</option><option value="immich" data-i18n="s.photos.sourceImmich">An Immich album</option></select></div>
         <div id="photosFolderBox">
@@ -807,8 +869,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="feedsCard">
         <h3 data-i18n="s.feeds.title">News feeds</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="feed.enabled" aria-labelledby="feedExtLabel"><span></span></label> <span id="feedExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.feeds.hint">RSS or Atom feeds for the News feeds widget. This computer fetches each one at most every 15 minutes, only while a page shows a News feeds widget; the addresses stay here.</p>
         <div id="feedList"></div>
         <button class="btn sm" id="feedAdd" data-i18n="s.feeds.add">＋ Add a feed</button>
@@ -824,8 +887,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" id="mediaArtworkHint" data-i18n="s.mediaArt.hint">Allow PhoneBox to fetch the artwork your player reports from this server. Enter its scheme, host and port. Leave empty to allow only public HTTP(S) sources.</p>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="camerasCard">
         <h3 data-i18n="s.camera.title">Cameras</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="cameras.enabled" aria-labelledby="camerasExtLabel"><span></span></label> <span id="camerasExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.camera.hint">IP cameras for the Camera widget: a name and the camera’s RTSP address (rtsp://user:password@address:554/…, from its manual or app). This computer pulls a camera with ffmpeg only while a Camera widget shows it, and sends the phone a few pictures a second (set next to each camera). The addresses stay on this computer, but while a camera runs they are visible in its process list.</p>
         <div class="field"><label data-i18n="s.camera.ffmpeg">ffmpeg (full path; empty = find it in PATH)</label>
           <input type="text" data-bind="cameras.ffmpeg" placeholder="C:\ffmpeg\bin\ffmpeg.exe" spellcheck="false" autocomplete="off"></div>
@@ -853,8 +917,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <button class="btn sm" id="consoleAdd" data-i18n="s.console.add">＋ Add an app</button>
       </div>
 
-      <div class="card" data-area="connections">
+      <div class="card" data-area="connections" id="haCard">
         <h3 data-i18n="s.ha.title">Home Assistant</h3>
+        <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="homeAssistant.enabled" aria-labelledby="haExtLabel"><span></span></label> <span id="haExtLabel" data-i18n="s.ext.enable">Enable this extension</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.ha.tokenHint">For the <b>Home Assistant</b> widget. Create a token in Home Assistant › your profile › Security ›
           <i>Long-lived access tokens</i>. The token stays on this computer; the phone only sees the entities its widgets list.
           (Home Assistant can also push values and notifications to the panel, see Webhooks.)</p>
@@ -906,7 +971,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row"><button class="btn sm" id="mqttTest" data-i18n="s.test">Test</button><span class="hint" id="mqttState" role="status"></span></div>
       </div>
 
-      <div class="card" data-status="discord.enabled" data-area="connections">
+      <div class="card" data-status="discord.enabled" data-area="connections" id="discordCard">
         <h3 data-i18n="s.discord.title">Discord</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="discord.enabled"><span></span></label> <span data-i18n="s.discord.enable">Connect to the Discord app on this PC (for the Discord widget)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.discord.hint">Create an application at discord.com/developers/applications, add the redirect http://127.0.0.1 under OAuth2, and copy its client ID and secret here. Discord asks you to approve PhoneBox once. If it refuses the login, add your account under the application's App Testers. Step by step: docs/DISCORD.md.</p>
@@ -922,7 +987,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:0" data-i18n="s.discord.chatHint">Sends the text of the channels you open in the Discord widget — and, while a Discord quick view widget is on screen, the chosen chat or your active voice channel or call — to the phone. Asks Discord for permission to read messages, so Discord asks you to approve PhoneBox once more. The text stays in memory only (never in a file or the log) and is gone when Discord disconnects or this is turned off. If you decline, only the chat stays off.</p>
       </div>
 
-      <div class="card" data-status="steam.enabled" data-area="connections">
+      <div class="card" data-status="steam.enabled" data-area="connections" id="steamCard">
         <h3 data-i18n="s.steam.title">Steam</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="steam.enabled" aria-labelledby="steamEnabledLabel"><span></span></label> <span id="steamEnabledLabel" data-i18n="s.steam.enable">Connect Steam (for the Steam friends widget)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.steam.hint">Create a user Web API key at steamcommunity.com/dev/apikey and enter your SteamID64 or profile URL. Custom profile names are resolved when saved; only the SteamID64 is stored. Your profile's friend list must be visible to this API key for GetFriendList; make Game details public to show games. The key stays on this computer. Step by step: docs/STEAM.md.</p>
@@ -932,7 +997,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-status="slack.enabled" data-area="connections">
+      <div class="card" data-status="slack.enabled" data-area="connections" id="slackCard">
         <h3 data-i18n="s.slack.title">Slack</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="slack.enabled" aria-labelledby="slackEnabledLabel"><span></span></label> <span id="slackEnabledLabel" data-i18n="s.slack.enable">Connect Slack (for the Slack widget)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.slack.hint">Create a Slack app of your own from the manifest in docs/SLACK.md, install it to your workspace and paste its User OAuth Token (it starts with xoxp-). The token is write-only: this page never shows it again. It stays on this computer, goes only to slack.com and never to the phone or the log. Step by step: docs/SLACK.md.</p>
@@ -943,7 +1008,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p id="slackScopes" hidden role="status" style="margin:8px 0 0;font-size:13px;color:var(--warn)"></p>
       </div>
 
-      <div class="card" data-status="trello.enabled" data-area="connections">
+      <div class="card" data-status="trello.enabled" data-area="connections" id="trelloCard">
         <h3 data-i18n="s.trello.title">Trello</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="trello.enabled" aria-labelledby="trelloEnabledLabel"><span></span></label> <span id="trelloEnabledLabel" data-i18n="s.trello.enable">Connect Trello (for the Task board widget and the "a Trello card is due" rule)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.trello.hint">Read-only: the agent reads the open cards assigned to you every 5 minutes, only while a Task board widget or an enabled rule uses them, and never changes anything in Trello. Paste the API key of a Power-Up of your own and a read-only token. They are write-only: this page never shows them again, and they go only to api.trello.com, never to the phone or the log. Step by step: docs/TRELLO.md.</p>
@@ -955,7 +1020,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-status="gitea.enabled" data-area="connections">
+      <div class="card" data-status="gitea.enabled" data-area="connections" id="giteaCard">
         <h3 data-i18n="s.gitea.title">Gitea</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="gitea.enabled" aria-labelledby="giteaEnabledLabel"><span></span></label> <span id="giteaEnabledLabel" data-i18n="s.gitea.enable">Connect Gitea (for the Gitea widget)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.gitea.hint">Read-only: the agent reads your pull requests every 5 minutes, only while a Gitea widget is on an enabled page, and never changes anything. Paste the server's address and an access token: it is write-only, stays on this computer and goes only to that server, never to the phone or the log. Step by step: docs/GITEA.md.</p>
@@ -1034,7 +1099,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <button class="btn sm" id="computerTimeClear" data-i18n="s.computerTime.clear">Clear recorded times</button>
       </div>
 
-      <div class="card" data-status="obs.enabled" data-area="connections">
+      <div class="card" data-status="obs.enabled" data-area="connections" id="obsCard">
         <h3 data-i18n="s.obs.title">OBS Studio</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="obs.enabled"><span></span></label> <span data-i18n-html="s.obs.enable">Connect to OBS (for the <b>OBS</b> widget, the On air widget and rules)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.obs.hint">In OBS: Tools › WebSocket Server Settings › <i>Enable WebSocket server</i>; copy the password from <i>Show Connect Info</i>.</p>
@@ -1098,7 +1163,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperDim">Darken (%)</label><input type="number" min="0" max="90" data-bind="display.wallpaper.dim" data-type="int"></div>
             <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperBlur">Blur (px)</label><input type="number" min="0" max="20" data-bind="display.wallpaper.blur" data-type="int"></div>
           </div>
-          <span class="hint" data-i18n="s.display.wallpaperHint">A JPEG, PNG or WEBP picture (up to 4 MB) behind every page. It is saved at once; Darken and Blur are saved with the other settings.</span></div>
+          <span class="hint" data-i18n="s.display.wallpaperHint">A JPEG, PNG or WEBP picture behind every page. It is saved at once; Darken and Blur are saved with the other settings.</span></div>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.orientation">Orientation</label>
           <select data-bind="display.orientation"><option value="landscape" data-i18n="s.display.orientation.landscape">Landscape</option><option value="portrait" data-i18n="s.display.orientation.portrait">Portrait</option><option value="auto" data-i18n="s.display.orientation.auto">Follow the phone</option></select>
           <span class="hint" data-i18n="s.display.orientationHint">You design pages in landscape; in portrait the panel arranges the widgets by itself, top to bottom. Tablets use the same pages, just bigger.</span></div>
@@ -1266,34 +1331,34 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.corsair" aria-labelledby="corsairBatteriesLabel"><span></span></label> <span id="corsairBatteriesLabel" data-i18n="s.devBatteries.corsair">Read Corsair device batteries</span></div>
       </div>
 
-      <div class="card" data-status="cursor.sessions" data-area="ai">
+      <div class="card" data-status="cursor.sessions" data-area="ai" id="cursorCard">
         <h3 data-i18n="s.cursor.title">Cursor sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.cursor.hint">Show recent Cursor agent chats on the AI sessions widget (off by default). Only the last message's role is kept; chat text is never shown, stored or sent. Project names use the folder basename from Cursor's workspaceStorage.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="cursor.sessions"><span></span></label> <span data-i18n="s.cursor.sessions">Show Cursor sessions</span></div>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="cursor.watchWsl" aria-labelledby="cursorWatchWslLabel"><span></span></label> <span id="cursorWatchWslLabel" data-i18n="s.cursor.watchWsl">Also watch Cursor in WSL (projects opened with Remote - WSL; a stopped distro is never started for this)</span></div>
       </div>
 
-      <div class="card" data-status="pi.sessions" data-area="ai">
+      <div class="card" data-status="pi.sessions" data-area="ai" id="piCard">
         <h3 data-i18n="s.pi.title">Pi sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.pi.hint">Show recent Pi agent sessions on the AI sessions widget (off by default). Only session metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="pi.sessions" aria-labelledby="piSessionsLabel"><span></span></label> <span id="piSessionsLabel" data-i18n="s.pi.sessions">Show Pi sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="pi.shareSessionTitles"> <span data-i18n="s.pi.shareSessionTitles">Show Pi session titles on the phone (Pi writes a title for each session)</span></label>
       </div>
-      <div class="card" data-status="gentleShell.sessions" data-area="ai">
+      <div class="card" data-status="gentleShell.sessions" data-area="ai" id="gentleShellCard">
         <h3 data-i18n="s.gentleShell.title">Gentle Shell sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.gentleShell.hint">Show recent Gentle Shell sessions on the AI sessions widget (off by default). Gentle Shell keeps its own agent folder (~/.gentle-shell/agent), so its sessions are listed as their own entry next to Pi's. Only session metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent. (One entry when Pi is pointed at that same folder.)</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="gentleShell.sessions" aria-labelledby="gentleShellSessionsLabel"><span></span></label> <span id="gentleShellSessionsLabel" data-i18n="s.gentleShell.sessions">Show Gentle Shell sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="gentleShell.shareSessionTitles"> <span data-i18n="s.gentleShell.shareSessionTitles">Show Gentle Shell session titles on the phone (Gentle Shell writes a title for each session)</span></label>
       </div>
 
-      <div class="card" data-status="antigravity.sessions" data-area="ai">
+      <div class="card" data-status="antigravity.sessions" data-area="ai" id="antigravityCard">
         <h3 data-i18n="s.antigravity.title">Antigravity sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.antigravity.hint">Show recent Antigravity chats on the AI sessions widget (off by default). Only step metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="antigravity.sessions" aria-labelledby="antigravitySessionsLabel"><span></span></label> <span id="antigravitySessionsLabel" data-i18n="s.antigravity.sessions">Show Antigravity sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="antigravity.shareSessionTitles"> <span data-i18n="s.antigravity.shareSessionTitles">Show Antigravity chat titles on the phone (Antigravity draws them from the conversation)</span></label>
       </div>
 
-      <div class="card" data-status="vibe.sessions" data-area="ai">
+      <div class="card" data-status="vibe.sessions" data-area="ai" id="vibeCard">
         <h3 data-i18n="s.vibe.title">Vibe sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.vibe.hint">Show recent Mistral Vibe sessions on the AI sessions widget (off by default). Vibe keeps its sessions under ~/.vibe/logs/session (or $VIBE_HOME/logs/session). Only session metadata and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="vibe.sessions" aria-labelledby="vibeSessionsLabel"><span></span></label> <span id="vibeSessionsLabel" data-i18n="s.vibe.sessions">Show Vibe sessions</span></div>
@@ -1308,14 +1373,14 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="minimaxCode.shareSessionTitles"> <span data-i18n="s.minimaxCode.shareSessionTitles">Show MiniMax Code session titles on the phone (MiniMax Code writes a title for each session)</span></label>
       </div>
 
-      <div class="card" data-status="commandCode.sessions" data-area="ai">
+      <div class="card" data-status="commandCode.sessions" data-area="ai" id="commandCodeCard">
         <h3 data-i18n="s.commandCode.title">Command Code sessions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.commandCode.hint">Show recent Command Code sessions on the AI sessions widget (off by default). Command Code keeps its session files under ~/.commandcode/projects. Only the session's id, working directory, status and times are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="commandCode.sessions" aria-labelledby="commandCodeSessionsLabel"><span></span></label> <span id="commandCodeSessionsLabel" data-i18n="s.commandCode.sessions">Show Command Code sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="commandCode.shareSessionTitles"> <span data-i18n="s.commandCode.shareSessionTitles">Show Command Code session titles on the phone (Command Code writes a title for each session)</span></label>
       </div>
 
-      <div class="card" data-status="hermes.sessions" data-area="ai">
+      <div class="card" data-status="hermes.sessions" data-area="ai" id="hermesCard">
         <h3 data-i18n="s.hermes.title">Hermes</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.hermes.hint">Show Hermes Agent on the phone (off by default). The agent reads Hermes' local SQLite stores read-only while a switch here is on: session metadata and token counters for the AI sessions widget, and per-profile state plus the kanban board for the Office widget. Stores: $HERMES_HOME/state.db (%LOCALAPPDATA%\hermes on Windows when it exists, ~/.hermes otherwise, plus one store per named profile). Messages, prompts, replies, tool arguments and task bodies are never read, stored or sent.</p>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="hermes.sessions" aria-labelledby="hermesSessionsLabel"><span></span></label> <span id="hermesSessionsLabel" data-i18n="s.hermes.sessions">Show Hermes sessions</span></div>
@@ -7261,6 +7326,7 @@ async function loadInfo() {
     $('bridgeCard').style.display = osName === 'macos' ? '' : 'none';
     $('computerNotificationsCard').style.display = osName === 'linux' ? '' : 'none';
     refreshIndexStatus(); // the index offers only the settings this system has, so it follows those three lines
+    syncSectionNav(); // and so do the chips above the cards
     // Platform detection can hide the open card or make the requested card available.
     const shown = document.body.classList.contains('solo') ? document.querySelector('#general .card:not(.solo-off)') : null;
     if (shown && (shown.hidden || shown.style.display === 'none'
@@ -8313,19 +8379,13 @@ document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.
 window.addEventListener('beforeunload', (e) => { if (!$('save').disabled) { e.preventDefault(); e.returnValue = ''; } });
 
 // long intro paragraphs show two lines; a click (or Enter) opens the rest
+// the intro is shown in full, so there is nothing to clamp and no expand affordance to miss
 function fitLeads() {
   document.querySelectorAll('section > .lead').forEach((p) => {
-    p.classList.add('clamp');
-    const long = p.classList.contains('open') || p.scrollHeight > p.clientHeight + 1;
-    p.classList.toggle('long', long);
-    if (long) { p.tabIndex = 0; p.setAttribute('role', 'button'); p.setAttribute('aria-expanded', String(p.classList.contains('open'))); }
-    else { p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-expanded'); }
-    if (!p.dataset.wired) {
-      p.dataset.wired = '1';
-      const flip = () => { if (!p.classList.contains('long')) return; p.setAttribute('aria-expanded', String(p.classList.toggle('open'))); };
-      p.addEventListener('click', flip);
-      p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-    }
+    p.classList.remove('clamp', 'long');
+    p.removeAttribute('tabindex');
+    p.removeAttribute('role');
+    p.removeAttribute('aria-expanded');
   });
 }
 window.addEventListener('resize', fitLeads);
@@ -8340,6 +8400,7 @@ const AREAS = [
   { id: 'device', key: 's.area.device' },
   { id: 'ai', key: 's.area.ai' },
   { id: 'system', key: 's.area.system' },
+  { id: 'extensions', key: 's.area.extensions' },
 ];
 const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
 // Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
@@ -8370,6 +8431,109 @@ function slugOf(card) {
   return (fromId || fromKey || fromText || 'card').replace(/[^A-Za-z0-9]+/g, '-');
 }
 function cardTitle(card) { return (card.querySelector('h3')?.textContent || '').trim(); }
+
+// Extensions: a feature's card shows only while the extension is on, and the card keeps the switch this row mirrors, so
+// the value is still saved through the same field. Off keeps the saved settings; it hides the card, its index row and
+// its chip until the extension is turned on again.
+const EXTENSIONS = [
+  { id: 'calendars', card: 'calendarsCard', bind: 'calendar.enabled', group: 's.ext.g.data' },
+  { id: 'feeds', card: 'feedsCard', bind: 'feed.enabled', group: 's.ext.g.data' },
+  { id: 'photos', card: 'photosCard', bind: 'photos.enabled', group: 's.ext.g.data' },
+  { id: 'cameras', card: 'camerasCard', bind: 'cameras.enabled', group: 's.ext.g.data' },
+  { id: 'ping', card: 'pingCard', bind: 'ping.enabled', group: 's.ext.g.data' },
+  { id: 'commandCode', card: 'commandCodeCard', bind: 'commandCode.sessions', group: 's.ext.g.ai' },
+  { id: 'hermes', card: 'hermesCard', bind: 'hermes.sessions', group: 's.ext.g.ai' },
+  { id: 'cursor', card: 'cursorCard', bind: 'cursor.sessions', group: 's.ext.g.ai' },
+  { id: 'pi', card: 'piCard', bind: 'pi.sessions', group: 's.ext.g.ai' },
+  { id: 'gentleShell', card: 'gentleShellCard', bind: 'gentleShell.sessions', group: 's.ext.g.ai' },
+  { id: 'antigravity', card: 'antigravityCard', bind: 'antigravity.sessions', group: 's.ext.g.ai' },
+  { id: 'vibe', card: 'vibeCard', bind: 'vibe.sessions', group: 's.ext.g.ai' },
+  { id: 'discord', card: 'discordCard', bind: 'discord.enabled', group: 's.ext.g.chat' },
+  { id: 'slack', card: 'slackCard', bind: 'slack.enabled', group: 's.ext.g.chat' },
+  { id: 'trello', card: 'trelloCard', bind: 'trello.enabled', group: 's.ext.g.chat' },
+  { id: 'gitea', card: 'giteaCard', bind: 'gitea.enabled', group: 's.ext.g.chat' },
+  { id: 'mail', card: 'mailCard', bind: 'mail.enabled', group: 's.ext.g.chat' },
+  { id: 'homeassistant', card: 'haCard', bind: 'homeAssistant.enabled', group: 's.ext.g.media' },
+  { id: 'mqtt', card: 'mqttCard', bind: 'mqtt.enabled', group: 's.ext.g.media' },
+  { id: 'jellyfin', card: 'jellyfinCard', bind: 'jellyfin.enabled', group: 's.ext.g.media' },
+  { id: 'obs', card: 'obsCard', bind: 'obs.enabled', group: 's.ext.g.media' },
+  { id: 'websites', card: 'websitesCard', bind: 'websites.enabled', group: 's.ext.g.media' },
+  { id: 'klipper', card: 'klipperCard', bind: 'klipper.enabled', group: 's.ext.g.print' },
+  { id: 'bambu', card: 'bambuCard', bind: 'bambu.enabled', group: 's.ext.g.print' },
+  { id: 'octoprint', card: 'octoprintCard', bind: 'octoPrint.enabled', group: 's.ext.g.print' },
+  { id: 'steam', card: 'steamCard', bind: 'steam.enabled', group: 's.ext.g.game' },
+];
+function extBox(ext) { return ext.card ? document.querySelector(`#${ext.card} [data-bind="${ext.bind}"]`) : null; }
+function extOn(ext) { const box = extBox(ext); return box ? !!box.checked : true; }
+const EXT_COLLAPSED_KEY = 'pb-ext-collapsed';
+function extCollapsed() {
+  try { const v = JSON.parse(localStorage.getItem(EXT_COLLAPSED_KEY) || '[]'); return new Set(Array.isArray(v) ? v : []); }
+  catch (_) { return new Set(); }
+}
+function toggleExtGroup(key) {
+  const set = extCollapsed();
+  if (set.has(key)) set.delete(key); else set.add(key);
+  try { localStorage.setItem(EXT_COLLAPSED_KEY, JSON.stringify([...set])); } catch (_) {}
+}
+function extRow(ext) {
+  const card = ext.card ? $(ext.card) : null;
+  const box = extBox(ext);
+  const on = extOn(ext);
+  const sw = h('input', { type: 'checkbox' });
+  sw.checked = on;
+  const label = card ? (cardTitle(card) || ext.id) : ext.id;
+  sw.setAttribute('aria-label', label);
+  sw.addEventListener('change', () => {
+    if (box) { box.checked = sw.checked; box.dispatchEvent(new Event('change', { bubbles: true })); }
+    markExtensions({ reveal: false });
+    changed();
+  });
+  return h('div', { class: 'ext-row', 'data-ext': ext.id },
+    h('span', { class: 'ext-name' }, label),
+    h('label', { class: 'switch' }, sw, h('span', {})),
+    h('span', { class: 'st' }, on ? t('s.ext.on') : t('s.ext.off')));
+}
+function renderExtensions() {
+  const host = $('extensionList');
+  if (!host) return;
+  // aggregate by group, so one group never appears twice whatever the order of the list above
+  const order = [], byGroup = new Map();
+  for (const ext of EXTENSIONS) {
+    if (!byGroup.has(ext.group)) { byGroup.set(ext.group, []); order.push(ext.group); }
+    byGroup.get(ext.group).push(ext);
+  }
+  const groups = order.map((key) => ({ key, items: byGroup.get(key) }));
+  const collapsed = extCollapsed();
+  host.replaceChildren(...groups.map((g) => {
+    const open = !collapsed.has(g.key);
+    const rows = h('div', { class: 'ext-rows' }, ...g.items.map(extRow));
+    rows.hidden = !open;
+    const head = h('button', { type: 'button', class: 'ext-group', 'aria-expanded': String(open) },
+      h('span', { class: 'nm' }, t(g.key)), h('span', { class: 'ext-count' }, String(g.items.length)));
+    head.addEventListener('click', () => { toggleExtGroup(g.key); renderExtensions(); syncExtToggleAll(); });
+    return h('div', { class: 'ext-block', 'data-group': g.key }, head, rows);
+  }));
+  syncExtToggleAll();
+}
+// one button for the whole list: its label says what the click will do
+function syncExtToggleAll() {
+  const btn = $('extToggleAll');
+  if (!btn) return;
+  const allCollapsed = extCollapsed().size >= new Set(EXTENSIONS.map((e) => e.group)).size;
+  btn.textContent = allCollapsed ? t('s.ext.expandAll') : t('s.ext.collapseAll');
+  btn.dataset.collapsed = String(allCollapsed);
+}
+// hides or shows every extension's card, then lets the index, the filter and the chips follow the same answer
+function markExtensions({ reveal = false } = {}) {
+  for (const ext of EXTENSIONS) {
+    const card = ext.card ? $(ext.card) : null;
+    if (card) card.hidden = !extOn(ext);
+  }
+  renderExtensions();
+  markIndex({ reveal });
+  filterIndex($('idxFilter')?.value || '');
+  syncSectionNav();
+}
 
 // the one value a card can report while closed: a boolean reads as On/Off, a missing one as Not set, and a card with
 // no `data-status` says nothing rather than a guess
@@ -8422,7 +8586,8 @@ function indexRow(href, slug, title) {
 function indexGroup(id, title, more = false) {
   const items = h('div', { class: 'idx-links', id: 'idx-links-' + id });
   const toggle = h('button', { type: 'button', class: more ? 'idx-sub' : 'idx-title',
-    id: 'idx-toggle-' + id, 'aria-controls': items.id }, title);
+    id: 'idx-toggle-' + id, 'aria-controls': items.id },
+    h('span', { class: 'nm' }, title), h('span', { class: 'idx-count', hidden: true }));
   toggle.addEventListener('click', () => {
     const query = $('idxFilter')?.value || '';
     const open = toggle.getAttribute('aria-expanded') !== 'false';
@@ -8506,6 +8671,10 @@ function markIndex({ reveal = true } = {}) {
     if (area !== revealedIndexGroup) { revealedIndexGroup = area; filterIndex(query); }
     if (!row.hidden && !row.closest('[hidden]')) revealIndexRow(row);
   }
+  // the heading of the group that holds the open row says so too, so the list never looks flat
+  document.querySelectorAll('#nav .idx-group, #nav .idx-rest').forEach((group) => {
+    group.classList.toggle('active', !!row && group.contains(row));
+  });
 }
 // The list is taller than the window and scrolls in its own column: the row that just opened is brought back into it,
 // so opening a setting near the bottom does not leave the reader looking at the top of a list that no longer says where
@@ -8527,8 +8696,10 @@ function filterIndex(query) {
   document.querySelectorAll('#idxList .idx-group, #idxList .idx-rest').forEach((group) => {
     let visible = 0;
     const toggle = group.firstElementChild;
+    const badge = toggle.querySelector('.idx-count');
+    const label = toggle.querySelector('.nm')?.textContent ?? toggle.textContent ?? '';
     // an area's name matches only from the start of one of its words, so "on" doesn't list every Connections row
-    const matchesGroup = !needle || (toggle.textContent || '').toLowerCase().split(/\s+/).some((w) => w.startsWith(needle));
+    const matchesGroup = !needle || label.toLowerCase().split(/\s+/).some((w) => w.startsWith(needle));
     group.querySelectorAll('a').forEach((a) => {
       // a row the page keeps off this system matches nothing, whatever it says
       const hit = !a.classList.contains('idx-off') && (matchesGroup || (a.textContent || '').toLowerCase().includes(needle)
@@ -8537,6 +8708,8 @@ function filterIndex(query) {
       if (hit) visible++;
     });
     group.hidden = visible === 0;
+    // the badge follows what the list shows, so collapsed and filtered groups still say how much is inside
+    if (badge) { badge.textContent = visible ? String(visible) : ''; badge.hidden = !visible; }
     const expanded = !!needle || group.dataset.area === revealedIndexGroup || !collapsedIndexGroups.has(group.dataset.area);
     // Keep matches open during search and preserve the manual state for when the filter clears.
     toggle.setAttribute('aria-expanded', String(expanded));
@@ -8550,6 +8723,17 @@ function filterIndex(query) {
 
 function bindIndex() {
   const input = $('idxFilter');
+  const extAll = $('extToggleAll');
+  if (extAll && !extAll.dataset.bound) {
+    extAll.dataset.bound = '1';
+    extAll.addEventListener('click', () => {
+      const set = extCollapsed();
+      const keys = [...new Set(EXTENSIONS.map((e) => e.group))];
+      const collapse = set.size < keys.length;
+      try { localStorage.setItem(EXT_COLLAPSED_KEY, JSON.stringify(collapse ? keys : [])); } catch (_) {}
+      renderExtensions();
+    });
+  }
   if (input) {
     input.addEventListener('input', () => filterIndex(input.value));
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; filterIndex(''); } });
@@ -8560,13 +8744,71 @@ function bindIndex() {
 
 // A save or a language change draws the same setting again, and the reader keeps the place and the field they were in:
 // only a real navigation scrolls to the top and moves the focus onto the setting its address names.
+// The open section's cards as chips: one click jumps to a card, and the chip of the card in view stays lit. A section
+// that shows a single card (or one setting in focus mode) has nothing to jump between, so the bar goes away.
+function sectionCards() {
+  const sec = [...document.querySelectorAll('section')].find((s) => s.classList.contains('on'));
+  if (!sec) return { sec, cards: [] };
+  const cards = [...sec.querySelectorAll('.card')].filter((c) => c.offsetParent !== null && !c.classList.contains('solo-off')
+    && (c.querySelector('h3') || c.id));
+  return { sec, cards };
+}
+function syncSectionNav() {
+  const { sec, cards } = sectionCards();
+  if (!sec) return;
+  let bar = [...sec.children].find((el) => el.classList && el.classList.contains('secnav'));
+  if (cards.length < 2) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = h('div', { class: 'secnav', role: 'tablist', 'aria-label': t('s.idx.nav') || 'Sections' });
+    const firstCard = sec.querySelector(':scope > .card');
+    if (firstCard) sec.insertBefore(bar, firstCard); else sec.append(bar);
+  }
+  bar.replaceChildren(...cards.map((card, i) => {
+    const label = cardTitle(card) || card.id || String(i + 1);
+    const b = h('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, label);
+    b.dataset.slug = card.dataset.slug || card.id || '';
+    b.addEventListener('click', () => scrollToSectionCard(card, bar));
+    return b;
+  }));
+  spySectionNav(bar, cards);
+}
+function scrollToSectionCard(card, bar) {
+  const hdr = $('hdr');
+  const offset = (hdr ? hdr.offsetHeight : 0) + (bar ? bar.offsetHeight : 0) + 10;
+  window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - offset), behavior: 'smooth' });
+}
+function spySectionNav(bar, cards) {
+  const hdr = $('hdr');
+  const line = (hdr ? hdr.offsetHeight : 0) + (bar ? bar.offsetHeight : 0) + 24;
+  let current = 0;
+  cards.forEach((card, i) => { if (card.getBoundingClientRect().top - line <= 0) current = i; });
+  [...bar.children].forEach((b, i) => {
+    const on = i === current;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+let sectionNavQueued = false;
+window.addEventListener('scroll', () => {
+  if (sectionNavQueued) return;
+  sectionNavQueued = true;
+  requestAnimationFrame(() => {
+    sectionNavQueued = false;
+    const { sec } = sectionCards();
+    if (!sec) return;
+    const bar = [...sec.children].find((el) => el.classList && el.classList.contains('secnav'));
+    if (!bar) return;
+    spySectionNav(bar, [...sec.querySelectorAll('.card')].filter((c) => c.offsetParent !== null && !c.classList.contains('solo-off')));
+  });
+}, { passive: true });
+
 function route({ keepView = false } = {}) {
   const r = currentRoute();
   const focused = !r.legacy && r.area !== 'layout';
   const id = r.legacy || (focused ? 'general' : 'pages');
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
   applyFocus(focused ? r : null, keepView);
-  markIndex({ reveal: !keepView });
+  markExtensions({ reveal: !keepView });
   if (id === 'webhooks') loadPushed();
   if (focused && !keepView) window.scrollTo(0, 0);
   fitLeads();

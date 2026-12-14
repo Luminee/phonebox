@@ -6,7 +6,7 @@ namespace PhoneBox.Agent;
 /// <summary>
 /// One picture per page for its photo background ("A picture for this page"), uploaded in Settings › Pages and kept
 /// under the config folder as page-pictures/&lt;page id&gt;.&lt;ext&gt;. Each is a <see cref="WallpaperStore"/>, so
-/// it takes the same pictures (JPEG, PNG or WEBP up to 4 MB, no SVG) and has the same revision, which the panel puts
+/// it takes the same pictures (JPEG, PNG or WEBP, any size, no SVG) and has the same revision, which the panel puts
 /// in the address. A page that is removed loses its picture on the next save.
 /// </summary>
 public sealed class PagePictures(string? dir = null)

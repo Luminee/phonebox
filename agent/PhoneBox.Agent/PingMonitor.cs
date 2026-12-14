@@ -29,6 +29,8 @@ public sealed class PingMonitor(ConfigStore? config = null) : BackgroundService
         while (!ct.IsCancellationRequested)
         {
             var host = CurrentHost();
+            // the Ping extension off: nothing is measured, and an old reading does not stay on the phone
+            if (config?.Get().Ping.Enabled != true) { _snap = null; await Task.Delay(5000, ct); continue; }
             if (host != _host)
             {
                 // a new target (or none): the average and the loss must not mix two hosts

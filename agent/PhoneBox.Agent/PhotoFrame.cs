@@ -15,6 +15,8 @@ public sealed record ImmichAlbumsRequest(string? Url, string? Key);
 /// </summary>
 public sealed class PhotoFrameConfig
 {
+    /// <summary>Off until the Photo frame extension is turned on in Settings › Extensions: nothing is scanned while it is off.</summary>
+    public bool Enabled { get; set; }
     public const string SourceFolder = "folder", SourceImmich = "immich";
 
     /// <summary>"folder" (default) or "immich".</summary>
@@ -115,8 +117,10 @@ public sealed partial class PhotoFrame(ConfigStore config, ILogger<PhotoFrame> l
     /// An enabled page shows photos through the Photo frame widget or a page's photo background; with neither,
     /// the folder is never scanned and no photo is served.
     /// </summary>
-    public bool Shown() => config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == WidgetType)
-        || config.Get().Pages.Any(p => p.Enabled && p.PhotoBg is { Enabled: true, Source: not PhotoBgConfig.ImageSource });
+    // the Photo frame extension off: no folder is scanned, whatever the widget asks
+    public bool Shown() => config.Get().Photos.Enabled
+        && (config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == WidgetType)
+            || config.Get().Pages.Any(p => p.Enabled && p.PhotoBg is { Enabled: true, Source: not PhotoBgConfig.ImageSource }));
 
     /// <summary>The photo ids, or an error the phone can show (never a local path).</summary>
     public (IReadOnlyList<string> Ids, string? Error, bool Scanning) List()

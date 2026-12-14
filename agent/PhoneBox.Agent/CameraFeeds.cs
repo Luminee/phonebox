@@ -8,6 +8,8 @@ namespace PhoneBox.Agent;
 /// passwords, so they stay on this computer: the phone only ever gets the picture.</summary>
 public sealed class CameraConfig
 {
+    /// <summary>Off until the Camera extension is turned on in Settings › Extensions: no stream is opened while it is off.</summary>
+    public bool Enabled { get; set; }
     /// <summary>Full path of ffmpeg; empty = look for it in PATH.</summary>
     public string Ffmpeg { get; set; } = "";
     public List<CameraSource> Sources { get; set; } = [];
@@ -177,6 +179,8 @@ public sealed partial class CameraFeeds : IDisposable
             lock (_gate)
             {
                 var cfg = _config.Get();
+                // the Camera extension off: no feed is started and no picture is served until it is on again
+                if (!cfg.Cameras.Enabled) return (403, null, "extension-off");
                 if (PanelWidgets.Find(cfg, deviceId, widgetKey, WidgetType) is not { } widget) return (404, null, "unknown");
                 var id = widget.Str("camera");
                 if (string.IsNullOrEmpty(id) || cfg.Cameras.Sources.FirstOrDefault(s => s.Id == id) is not { } source) return (404, null, "pick");

@@ -126,6 +126,10 @@ public sealed class AgentConfig
     public List<CalendarSource> Calendars { get; set; } = [];
     /// <summary>RSS and Atom feeds for the Feeds widget; like the calendars, the addresses never go to the phone.</summary>
     public List<FeedSource> Feeds { get; set; } = [];
+    /// <summary>The Calendars extension's switch: off stops every calendar fetch, keeping the sources saved.</summary>
+    public CalendarSyncConfig Calendar { get; set; } = new();
+    /// <summary>The News feeds extension's switch: off stops every feed fetch, keeping the sources saved.</summary>
+    public FeedSyncConfig Feed { get; set; } = new();
     /// <summary>The Photo frame widget's folder; like the feeds, it never goes to the phone.</summary>
     public PhotoFrameConfig Photos { get; set; } = new();
     /// <summary>IP cameras for the Camera widget; their addresses (with the passwords in them) never go to the phone.</summary>
@@ -388,6 +392,8 @@ public sealed class WeatherConfig
 
 public sealed class PingConfig
 {
+    /// <summary>Off until the Ping extension is turned on in Settings › Extensions: nothing is measured while it is off.</summary>
+    public bool Enabled { get; set; }
     /// <summary>Host or IP address pinged every 5 s for the ping metric and the "ping high" rule; empty = off.</summary>
     public string? Host { get; set; } = PingMonitor.DefaultHost;
     /// <summary>
@@ -1418,6 +1424,9 @@ public sealed class MiniMaxConfig
 
 public sealed class HomeAssistantConfig
 {
+    /// <summary>Off until the Home Assistant extension is turned on in Settings › Extensions: no request is sent while
+    /// it is off, whatever the URL and token say.</summary>
+    public bool Enabled { get; set; }
     public string? Url { get; set; }
     public string? Token { get; set; }
 }
@@ -3076,4 +3085,16 @@ internal sealed class OptionalTrueJsonConverter : JsonConverter<bool?>
         if (value == true) writer.WriteBooleanValue(true);
         else writer.WriteNullValue();
     }
+}
+
+/// <summary>The Calendars extension: off keeps the sources saved but fetches nothing, so the Agenda widget is empty.</summary>
+public sealed class CalendarSyncConfig
+{
+    public bool Enabled { get; set; }
+}
+
+/// <summary>The News feeds extension: off keeps the sources saved but fetches nothing, so the Feeds widget is empty.</summary>
+public sealed class FeedSyncConfig
+{
+    public bool Enabled { get; set; }
 }
