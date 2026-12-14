@@ -506,6 +506,33 @@ nav a { border: 1px solid transparent; padding: 10px 12px; }
 /* the intro text is never cut short: it takes the whole column and wraps in full */
 .lead { font-size: 13px; line-height: 1.55; max-width: none; width: 100%; }
 .palette, .modal-box { overscroll-behavior: contain; }
+/* the add list scrolls in its own column: the same thin rounded bar as the settings index */
+.palette { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 32%, transparent) transparent; padding-inline-end: 6px; }
+.palette::-webkit-scrollbar { width: 8px; }
+.palette::-webkit-scrollbar-track { background: transparent; margin-block: 4px; }
+.palette::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 26%, transparent); border-radius: 999px;
+  border: 2px solid transparent; background-clip: padding-box; }
+.palette::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 48%, transparent); background-clip: padding-box; }
+
+
+
+
+/* the widgets card: one row per type, grouped by category */
+.wg-cat { margin: 14px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.wg-cat:first-child { margin-top: 0; }
+.wg-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--panel-2); }
+.wg-row + .wg-row { margin-top: 6px; }
+.wg-row .wg-nm { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-row .wg-hint { flex: none; color: var(--warn); font-size: 11px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-row.off .wg-nm { color: var(--muted); text-decoration: line-through; }
+.wg-row.locked .switch { opacity: .45; pointer-events: none; }
+.wg-row.locked .wg-hint { color: var(--warn); }
+.wg-row.locked .wg-nm { text-decoration: none; }
+
+
+
+
 
 /* a button that is working says so without changing size */
 .btn.busy { position: relative; color: transparent !important; pointer-events: none; }
@@ -772,7 +799,11 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <h3 data-i18n="s.ext.title">Extensions</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.ext.lead">Turn an extension on to show the settings it owns. A disabled extension keeps its saved settings, but its card and its row in the index go away until it is on again.</p>
         <div id="extensionList"></div>
-        <div class="row" style="margin:12px 0 0"><button type="button" class="btn sm" id="extToggleAll" data-i18n="s.ext.collapseAll">Collapse all</button></div>
+      </div>
+      <div class="card" data-area="widgets" id="widgetsCard">
+        <h3 data-i18n="s.widgets.title">Widgets</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.widgets.lead">Every widget a page can hold, by category. Switch one off and it leaves the add list and the pages the phone reads; its settings stay.</p>
+        <div id="widgetList"></div>
       </div>
       <div class="card" data-area="system" id="appearanceSettings"></div>
       <input type="file" id="customFontFile" accept=".ttf,.otf,.woff2,font/ttf,font/otf,font/woff2" style="display:none">
@@ -2869,24 +2900,59 @@ function startDrag(e, w, i, mode) {
 }
 
 let palQuery = '';
+// Widgets that only make sense with an extension: they stay in the list but are greyed out while it is off, with the
+// extension to turn on, so the feature is found instead of missing. A widget several sources feed (AI sessions) is
+// available while any one of them is on.
+const WIDGET_EXTENSION = {
+  mail: ['mail'], slack: ['slack'], trello: ['trello'], gitea: ['gitea'], 'github-stars': ['gitea'],
+  ha: ['homeassistant'], 'ha-voice': ['homeassistant'], hadash: ['homeassistant'],
+  mqtt: ['mqtt'], jellyfin: ['jellyfin'], websites: ['websites'],
+  klipper: ['klipper'], bambu: ['bambu'], octoprint: ['octoprint'],
+  steam: ['steam'], 'steam-library': ['steam'], 'steam-activity': ['steam'],
+  discord: ['discord'], 'discord-bar': ['discord'], 'discord-chat': ['discord'], 'discord-pings': ['discord'],
+  calendar: ['calendars'], agenda: ['calendars'], nextup: ['calendars'],
+  feeds: ['feeds'], photos: ['photos'], camera: ['cameras'],
+  obs: ['obs'], 'obs-mixer': ['obs'], 'obs-scenes': ['obs'], 'obs-sources': ['obs'], 'obs-recording': ['obs'],
+  'obs-replay': ['obs'], 'obs-transition': ['obs'], 'obs-camera': ['obs'],
+  sessions: ['cursor', 'pi', 'gentleShell', 'antigravity', 'vibe', 'commandCode', 'hermes'],
+};
+// the extension's row, so the hint can name it and a click can lead there
+function widgetExtension(type) {
+  const ids = WIDGET_EXTENSION[type];
+  if (!ids || !ids.length) return null;
+  const on = ids.some((id) => { const ext = EXTENSIONS.find((e) => e.id === id); return ext && extOn(ext); });
+  if (on) return null;
+  const ext = EXTENSIONS.find((e) => e.id === ids[0]);
+  const card = ext && ext.card ? $(ext.card) : null;
+  return { label: card ? cardTitle(card) : (ext ? ext.id : ''), page: ext, off: true };
+}
+// The add list is a plain list again: Settings › Widgets decides what a page may hold, so a switched-off widget is not
+// offered here at all, and nothing is explained twice.
+function palButton(d) {
+  return h('button', {
+    class: 'pal',
+    title: d.desc,
+    draggable: 'true',
+    ondragstart: (e) => {
+      e.dataTransfer.setData('application/phonebox-widget-type', d.type);
+      e.dataTransfer.setData('text/plain', d.type);
+      e.dataTransfer.effectAllowed = 'copy';
+    },
+    onclick: () => addWidget(d)
+  },
+    h('span', { class: 'pal-ico' }, rich(d.icon)), h('span', {}, h('b', {}, d.name), h('small', {}, d.desc),
+      d.plugin ? h('small', { class: 'pal-plugin' }, t('s.plugins.mark', { name: d.plugin.name })) : null));
+}
 function renderPalette() {
   const q = palQuery.trim().toLowerCase();
-  const list = catalog.widgets.filter((d) => !q || `${d.name} ${d.desc} ${d.type} ${d.category} ${d.plugin?.name || ''}`.toLowerCase().includes(q));
+  // what a page may hold right now: switched-off widgets and widgets whose extension is off are not offered
+  const available = catalog.widgets.filter((d) => !widgetOff(d.type) && !widgetExtension(d.type));
+  const search = $('palSearch');
+  if (search) search.placeholder = t('s.js.searchWidgets', { n: available.length });
+  const list = available.filter((d) => !q || `${d.name} ${d.desc} ${d.type} ${d.category} ${d.plugin?.name || ''}`.toLowerCase().includes(q));
   const groups = [...new Set(list.map((d) => d.category || 'Other'))];
   $('palette').replaceChildren(...(list.length ? groups.flatMap((g) => [h('div', { class: 'pal-cat' }, g),
-    ...list.filter((d) => (d.category || 'Other') === g).map((d) => h('button', {
-      class: 'pal',
-      title: d.desc,
-      draggable: 'true',
-      ondragstart: (e) => {
-        e.dataTransfer.setData('application/phonebox-widget-type', d.type);
-        e.dataTransfer.setData('text/plain', d.type);
-        e.dataTransfer.effectAllowed = 'copy';
-      },
-      onclick: () => addWidget(d)
-    },
-      h('span', { class: 'pal-ico' }, rich(d.icon)), h('span', {}, h('b', {}, d.name), h('small', {}, d.desc),
-        d.plugin ? h('small', { class: 'pal-plugin' }, t('s.plugins.mark', { name: d.plugin.name })) : null)))]) : [h('p', { class: 'hint' }, t('s.js.noWidgetMatch'))]));
+    ...list.filter((d) => (d.category || 'Other') === g).map(palButton)]) : [h('p', { class: 'hint' }, t('s.js.noWidgetMatch'))]));
 }
 
 function addWidget(d) {
@@ -8401,6 +8467,7 @@ const AREAS = [
   { id: 'ai', key: 's.area.ai' },
   { id: 'system', key: 's.area.system' },
   { id: 'extensions', key: 's.area.extensions' },
+  { id: 'widgets', key: 's.area.widgets' },
 ];
 const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
 // Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
@@ -8523,6 +8590,44 @@ function syncExtToggleAll() {
   btn.textContent = allCollapsed ? t('s.ext.expandAll') : t('s.ext.collapseAll');
   btn.dataset.collapsed = String(allCollapsed);
 }
+// Widgets card: every type the catalog holds, by category, with the switch that takes it out of the add list and out of
+// the pages a phone reads. An extension that is off is named on the row, so the reason is not a mystery.
+function widgetOff(type) { return ((cfg && cfg.widgetsOff) || []).includes(type); }
+function setWidgetOff(type, off) {
+  if (!cfg) return;
+  const list = new Set(cfg.widgetsOff || []);
+  if (off) list.add(type); else list.delete(type);
+  cfg.widgetsOff = [...list];
+  changed();
+}
+function renderWidgets() {
+  const host = $('widgetList');
+  if (!host || !catalog || !catalog.widgets) return;
+  const groups = [...new Set(catalog.widgets.map((d) => d.category || 'Other'))];
+  host.replaceChildren(...groups.flatMap((g) => [
+    h('div', { class: 'wg-cat' }, g),
+    ...catalog.widgets.filter((d) => (d.category || 'Other') === g).map((d) => {
+      // the extension decides first: while it is off the widget cannot be turned on here, and its own switch only says
+      // what will apply once the extension is back
+      const ext = widgetExtension(d.type);
+      const locked = !!ext;
+      const off = locked || widgetOff(d.type);
+      const sw = h('input', { type: 'checkbox', 'aria-label': d.name });
+      sw.checked = !off;
+      if (locked) {
+        sw.disabled = true;
+        sw.title = t('s.js.needsExtension', { name: ext.label });
+      }
+      sw.addEventListener('change', () => { setWidgetOff(d.type, !sw.checked); renderWidgets(); renderPalette(); });
+      return h('div', { class: 'wg-row' + (off ? ' off' : '') + (locked ? ' locked' : '') },
+        h('span', { class: 'wg-nm' }, d.name),
+        ext ? h('span', { class: 'wg-hint' }, t('s.js.needsExtension', { name: ext.label }))
+          : (widgetOff(d.type) ? h('span', { class: 'wg-hint' }, t('s.widgets.off')) : null),
+        h('label', { class: 'switch' }, sw, h('span', {})));
+    })
+  ]));
+}
+
 // hides or shows every extension's card, then lets the index, the filter and the chips follow the same answer
 function markExtensions({ reveal = false } = {}) {
   for (const ext of EXTENSIONS) {
@@ -8809,6 +8914,7 @@ function route({ keepView = false } = {}) {
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
   applyFocus(focused ? r : null, keepView);
   markExtensions({ reveal: !keepView });
+  renderWidgets();
   if (id === 'webhooks') loadPushed();
   if (focused && !keepView) window.scrollTo(0, 0);
   fitLeads();

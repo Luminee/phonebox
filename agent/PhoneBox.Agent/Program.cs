@@ -566,7 +566,19 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     var (config, version) = cfg.GetLive();
     var settings = JsonSerializer.SerializeToNode(config, ConfigStore.WriteOpts)!.AsObject();
     // Only a same-origin browser fetch from the desktop settings page gets the keys and tokens (see SettingsSecrets).
-    if (!SettingsSecrets.IsSettingsPage(req.HttpContext.Connection.LocalPort == Port, req.Headers)) SettingsSecrets.Redact(settings);
+    var settingsPage = SettingsSecrets.IsSettingsPage(req.HttpContext.Connection.LocalPort == Port, req.Headers);
+    if (!settingsPage) SettingsSecrets.Redact(settings);
+    // A widget switched off in Settings › Widgets is dropped from what a phone reads: the page it was on simply does not
+    // show it, so "off" means the widget is gone, not hidden in the editor only. The editor keeps every widget.
+    if (!settingsPage && config.WidgetsOff.Count > 0)
+    {
+        var off = new HashSet<string>(config.WidgetsOff, StringComparer.Ordinal);
+        if (settings["pages"] is JsonArray pages)
+            foreach (var page in pages.OfType<JsonObject>())
+                if (page["widgets"] is JsonArray widgets)
+                    for (var i = widgets.Count - 1; i >= 0; i--)
+                        if (widgets[i] is JsonObject w && w["type"]?.GetValue<string>() is { } type && off.Contains(type)) widgets.RemoveAt(i);
+    }
     // the MQTT password is write-only for everyone, the desktop settings page included: it gets "passwordSet" instead
     MqttConfig.Redact(settings);
     SlackConfig.Redact(settings); // the Slack token too: "tokenSet" instead

@@ -126,6 +126,9 @@ public sealed class AgentConfig
     public List<CalendarSource> Calendars { get; set; } = [];
     /// <summary>RSS and Atom feeds for the Feeds widget; like the calendars, the addresses never go to the phone.</summary>
     public List<FeedSource> Feeds { get; set; } = [];
+    /// <summary>Widget types turned off in Settings › Widgets: they are hidden from the add list and dropped from the
+    /// pages a phone reads, so an off widget is not merely invisible in the editor.</summary>
+    public List<string> WidgetsOff { get; set; } = [];
     /// <summary>The Calendars extension's switch: off stops every calendar fetch, keeping the sources saved.</summary>
     public CalendarSyncConfig Calendar { get; set; } = new();
     /// <summary>The News feeds extension's switch: off stops every feed fetch, keeping the sources saved.</summary>
