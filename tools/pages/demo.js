@@ -27,7 +27,7 @@
     ['screenoff', 'Screen Off', '🌙', '#8b5cf6'], ['lock', 'Lock', '🔒', '#ef4444'], ['settings', 'Settings', '⚙️', '#94a3b8'],
   ].map(([id, label, icon, color]) => ({ id, label, icon, color, cmd: id === 'mute' ? 'builtin:mute' : 'demo', args: null, toggle: false }));
   const PAGES = ['home', 'dashboard', 'ai', 'work', 'system', 'procs', 'deck', 'music', 'status', 'ambient', 'world', 'daily', 'markets', 'feeds', 'focus', 'calm', 'clock', 'automation', 'planner', 'nightstand', 'weekend', 'focuswork',
-    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop', 'music-visualizer', 'hermes'];
+    'codexbar', 'devops', 'audio-deck', 'stream-deck', 'meeting-deck', 'development-deck', 'music-deck', 'system-deck', 'desktop', 'music-visualizer', 'hermes', 'second-brain'];
 
   let catalog = null;
   async function loadCatalog() {
@@ -44,7 +44,7 @@
   async function loadConfig() {
     let c = store.get('pb-demo-config', null);
     if (c) return c;
-    const { templates } = await loadCatalog();
+    const { templates, widgets } = await loadCatalog();
     // A tab can save a layout while the first catalog request is still pending.
     c = store.get('pb-demo-config', null);
     if (c) return c;
@@ -80,10 +80,20 @@
       opencode: { phoneApprovals: false, sessions: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false },
       pages: PAGES.filter((id) => byId[id]).map((id) => {
         const t = byId[id], seen = {};
+        // like the editor's pick() (settings.html defaultOptions): a template lists only what differs from the
+        // defaults, so fill them in here too or a widget that relies on one (a note's text) starts blank in the demo
+        const defaultsFor = (type) => {
+          const options = {};
+          for (const o of widgets.find((x) => x.type === type)?.options || []) {
+            if (o.key === 'providers' && ['clock', 'quotas', 'codexbar'].includes(type)) continue;
+            options[o.key] = Array.isArray(o.default) ? [...o.default] : o.default;
+          }
+          return options;
+        };
         return { appearance: null, id, title: t.title, icon: t.icon, enabled: true, idleSec: null, widgets: t.widgets.map((w) => {
           const n = (seen[w.type] = (seen[w.type] || 0) + 1);
           const control = w.type === 'docker' || /^obs(-|$)/.test(w.type) ? { control: true } : {};
-          return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...(w.options || {}), ...control } };
+          return { ...w, id: n === 1 ? w.type : `${w.type}-${n}`, options: { ...defaultsFor(w.type), ...(w.options || {}), ...control } };
         }) };
       }),
       shortcuts: SHORTCUTS,
@@ -183,7 +193,11 @@
       // customFont: the agent sets it while a custom font is uploaded; the demo serves no font, so a config that
       // sets it also needs /agent/api/font mocked (see custom-font.spec.js)
       customFont: c.customFont ?? null,
-      pages: (c.pages || []).map((p) => ({ id: p.id, title: p.title, icon: p.icon, enabled: p.enabled !== false, idleSec: p.idleSec ?? null, appearance: p.appearance ?? null,
+      // plugins / pluginApi: the agent announces the plugins a phone may fetch (id, rev, api, widgets); the demo has no plugin
+      // store, so a config that sets them also needs /agent/api/plugin mocked (see plugin-widget.spec.js)
+      plugins: Array.isArray(c.plugins) ? c.plugins.map(({ id, rev, api, widgets }) => ({ id, rev, api, widgets })) : [],
+      pluginApi: [1],
+      pages: (c.pages || []).map((p) => ({ id: p.id, title: p.title, icon: p.icon, enabled: p.enabled !== false, subPage: p.subPage === true ? true : undefined, idleSec: p.idleSec ?? null, appearance: p.appearance ?? null,
         // like AgentConfig.ToPublic: the page's photo background options, without the folder (that stays with the agent)
         photoBg: photoBgFor(p.photoBg),
         // pictureRev: the agent sets it while the page has its own uploaded picture and uses it; the demo serves no
@@ -197,7 +211,7 @@
       // iconRev / iconUpload: the agent sets them when a shortcut has a picture (and when the user uploaded it). The demo
       // has no uploads and serves no /agent/api/shortcuts/icon, so a config that sets them also needs that image mocked
       // (see button-cover.spec.js); without one the key keeps its emoji.
-      shortcuts: (c.shortcuts || []).map(({ id, label, icon, color, toggle, cmd, longPress, cycle, iconRev, iconUpload, iconSize }) => ({ id, label, icon, color, iconSize: typeof iconSize === 'string' && ['m', 'l', 'max'].includes(iconSize.trim().toLowerCase()) ? iconSize.trim().toLowerCase() : undefined, toggle: !!toggle || cmd === 'builtin:mute', cycle: cmd === 'builtin:cycle' && (cycle || []).length > 0, hold: !!longPress && longPress !== id && (c.shortcuts || []).some((x) => x.id === longPress), iconRev: iconRev ?? null, iconUpload: iconUpload === true })),
+      shortcuts: (c.shortcuts || []).map(({ id, label, icon, color, toggle, cmd, longPress, subPage, subPageHold, cycle, iconRev, iconUpload, iconSize }) => ({ id, label, icon, color, iconSize: typeof iconSize === 'string' && ['m', 'l', 'max'].includes(iconSize.trim().toLowerCase()) ? iconSize.trim().toLowerCase() : undefined, toggle: !!toggle || cmd === 'builtin:mute', cycle: cmd === 'builtin:cycle' && (cycle || []).length > 0, subPage: (c.pages || []).some((p) => p.id === subPage && p.enabled !== false) ? subPage : undefined, subPageHold: !!subPageHold, hold: !!longPress && longPress !== id && (c.shortcuts || []).some((x) => x.id === longPress), iconRev: iconRev ?? null, iconUpload: iconUpload === true })),
       rules: (c.rules || []).map(({ id, name, enabled, when }) => ({ id, name, enabled: enabled !== false, when })),
       // like AgentConfig.ToPublic: each camera's rate, and whether it is this computer's screen; never its name or address
       cameras: (c.cameras?.sources || []).map((s) => ({ id: s.id, fps: s.fps || 5, screen: s.kind === 'desktop' || s.kind === 'tab' })),
@@ -1669,7 +1683,7 @@
       if (shown.jellyfin) { shown.jellyfin.apiKeySet = !!shown.jellyfin.apiKey; delete shown.jellyfin.apiKey; }
       return json(shown, 200, { 'X-Config-Version': String(cfgVersion()) });
     }
-    if (path === '/api/info') return json({ version: VERSION, os: window.__demoOs || 'windows', sensors: { lhm: 'connected' }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
+    if (path === '/api/info') return json({ version: VERSION, os: window.__demoOs || 'windows', sensors: { lhm: 'connected', source: 'lhm' }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
     // Pairing over Wi-Fi: a placeholder pattern instead of real QR codes (the demo has no agent to pair with)
     if (path === '/api/pair/start' && method === 'POST') {
       const box = (label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/>${
@@ -1708,6 +1722,11 @@
     if (path === '/api/workbuddy/hook') return json({ installed: false, path: '~/.workbuddy/settings.json' });
     // the Pet widget's own Claude Code hook (Settings › AI), off until installed
     if (path === '/api/pet/hook') return json({ installed: false, path: '' });
+    if (path === '/api/codex/mcp/copy' && method === 'POST') return new Response(null, { status: 204 });
+    if (path === '/api/codex/mcp/registration' || path === '/api/codex/mcp/registration/status') {
+      if (path.endsWith('/registration') && (method === 'POST' || method === 'DELETE')) store.set('pb-demo-codex-mcp', method === 'POST');
+      return json({ state: store.get('pb-demo-codex-mcp', false) ? 'installed' : 'absent' });
+    }
     // what WorkBuddy's Allow always remembered (WorkBuddyAlways.ForSettings), with Forget (?key=) and Forget all
     if (path === '/api/workbuddy/always') {
       let list = store.get('pb-demo-wb-always', null) ?? [
@@ -1749,6 +1768,8 @@
     // the demo has no custom font: a config that sets customFont asks the network, where a test answers
     // (custom-font.spec.js) and the site has nothing, so the panel keeps the original font
     if (url.pathname.slice(i) === '/api/font') return realFetch(input, init);
+    // a plugin's bundle comes from the agent's plugin store, which the demo does not have: a test answers
+    if (url.pathname.slice(i) === '/api/plugin') return realFetch(input, init);
     // the Pet widget's characters are PNG frames on the computer: the demo has none, and the tests serve their own
     if (url.pathname.slice(i).startsWith('/api/pets')) return realFetch(input, init);
     return handle((init.method || 'GET').toUpperCase(), url.pathname.slice(i), url.searchParams, init.body, new Headers(init.headers || {}));
@@ -1787,6 +1808,8 @@
     ['Late Ferry', 'Hollow Pines'], ['Copper Skies', 'Neon Harbor'], ['Small Hours', 'Low Tide Lights']].map(([title, artist], i) => ({ id: String(7001 + i), title, artist })) };
   if (!window.Android && document.currentScript.dataset.panel !== undefined)
     window.Android = { battery: () => JSON.stringify({ level: 82, plugged: true, temp: 29.5 }), transport: () => 'usb', version: () => VERSION,
+      // the app (Android 10 and later) can end a panel that a plugin froze: plugins run; a test turns it off (plugin-sandbox.spec.js)
+      pluginRecovery: () => !window.__demoNoPluginRecovery,
       is24Hour: () => !new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12,
       haptic() {}, buzz() {}, setBrightness() {}, setVolumeKeys() {},
       // the Apps (this device) widget: made-up apps without icons (the widget shows their first letters); opening does nothing

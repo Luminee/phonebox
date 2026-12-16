@@ -6,6 +6,12 @@ people who proposed or prototyped something are credited in the [changelog](../C
 
 ## Being built in-house
 
+- **Integration guide and consolidation of split families** ([docs/INTEGRATION-GUIDE.md](INTEGRATION-GUIDE.md)): the guide
+  says where a new feature goes; its section 3 lists the families that are split today (quotas and AI sessions, Now
+  playing and its queue and playlist widgets per vendor, the 25 Control Deck lists that are one list with a kind, OBS
+  and Discord across categories, metrics and batteries, printers, code hosts, clocks and timers) with a target for
+  each. Consolidate one family at a time, with a migration of saved layouts, after the Settings redesign stages that
+  carry the catalog `needs` and `group` fields.
 - **Camera tap to enlarge, review notes** ([#1631](https://github.com/ersinkoc/phonebox/pull/1631)): keep the page-switch
   countdown above the enlarged camera (or hold queued switches until it closes); restore it when a config change
   doesn't rebuild the layout (an FPS change leaves the other cameras paused); Enter/Space to enlarge with focus
@@ -43,6 +49,14 @@ people who proposed or prototyped something are credited in the [changelog](../C
   account change ([#1614](https://github.com/ersinkoc/phonebox/pull/1614)); adb: a failed `adb devices` check doesn't count as fresh, and an NVIDIA adapter that
   appears while the panel is idle ends the wait ([#1625](https://github.com/ersinkoc/phonebox/pull/1625)); the plane radar row names the fallback Overpass servers
   ([#1626](https://github.com/ersinkoc/phonebox/pull/1626)); the Bambu camera's certificate is not pinned for the RTSP stream ([#1619](https://github.com/ersinkoc/phonebox/pull/1619)).
+- **Small follow-ups from the 2026-12-14 reviews:** the rule sentence (#1680) must substitute placeholders in one pass so user text such as `{then}` is never re-substituted, keep a rule's configured wait for an *always* rule, describe the engine's effective hold (at least 4 s for battery rules) and apply its punctuation cleanup only at generated clause boundaries; the widget list (#1681) renders the ranked list without category regrouping while a query is active, `spotAt` tries every origin that still covers the dropped cell and the drop highlight uses `plan.spot`; for the first-run guide the `#resume=pair` handoff must restore `#pages` and call `route()` after clearing the fragment, and undo must call `changed()` after restoring a snapshot; the flaky `ClaudeQuotaScheduleTests.ARetryAfterCountsFromTheAnswer`.
+- **More small follow-ups from the 2026-12-14 reviews (first-run guide, #1699):** keep the requested page fixed across the awaits and do not treat a saved page as a completed show request; keep city-search results across guide renders and ignore a response a newer search superseded; restore focus for every guide button after a rebuild; raise the contrast of the guide's status text in the light theme; let the background phone poll recover the guide's eligibility and do not latch it from an older phone-list response; do not report a failed restart as a scheduled handoff; count upright widget edits as layout changes; enforce the pairing deadline independently of `loadInfo()`; do not resume pairing against the retiring Wi-Fi listener; keep the saved look marker until the next look saves; show the USB install result in the guide; disable the look buttons while the guide saves. Editor layout (#1725): keep the page-tab scroll when another settings section is open.
+- **AI accounts and quotas, one architecture ([docs/QUOTA-ARCHITECTURE.md](QUOTA-ARCHITECTURE.md)):** the quota series ([#1711](https://github.com/ersinkoc/phonebox/pull/1711), #1712, #1716, #1717, #1718, #1744) lands on one shared reader and registry (`QuotaRegistry`, `KeyedQuotaReader`), one "AI accounts & quotas" Settings table, one `ShowsQuota` / `QuotaMatch` for rules, and a `layout: cards | list` option on `quotas` and `codexbar` instead of a new widget. Order: #1711, the registry, the Settings table, #1712, #1718, #1717, #1716, #1744.
+- **New issues of 2026-12-15, where each goes:** OBS program preview ([#1728](https://github.com/ersinkoc/phonebox/issues/1728)) as a Camera source under the existing screen switches (`GetSourceScreenshot` of the program scene, 2 fps by default and 5 at most, 640 px, one request in flight, a size cap on OBS replies); multi-select and multi-question Claude Code questions on the phone ([#1743](https://github.com/ersinkoc/phonebox/issues/1743)) as a Multi flag on the question card under the existing two switches, the answer format confirmed in a live run; Spotify (desktop) and Warframe in the Community add-ons table ([#1739](https://github.com/ersinkoc/phonebox/issues/1739)) once their READMEs carry removal steps; Linux volume and media without 1 s polling ([#1749](https://github.com/ersinkoc/phonebox/issues/1749)): `pactl subscribe` (#1774) and `playerctl --follow` (#1787) share one `ChangeWatch` (shipped); Wi-Fi ADB re-sends the reverse rule when the transport id changes ([#1753](https://github.com/ersinkoc/phonebox/issues/1753)); the Sensor source status says why LibreHardwareMonitor failed and which source is active, LHM or MSI Afterburner ([#1731](https://github.com/ersinkoc/phonebox/issues/1731), #1735); the Metric tile option *Show the model and more sensors* ([#1736](https://github.com/ersinkoc/phonebox/issues/1736)); friendly monitor names and a *Show the monitor name* option on Display brightness ([#1729](https://github.com/ersinkoc/phonebox/issues/1729)); *Show end time for ongoing events* on the Agenda, beside the countdown option ([#1754](https://github.com/ersinkoc/phonebox/issues/1754)); Linux PipeWire exclusive output as a mode of Listen to PC audio, not a separate output switch ([#1726](https://github.com/ersinkoc/phonebox/issues/1726), #879).
+- **Windows key hold and shutdown guard (#1700) follow-ups:** a cancelled shutdown must not stop the adb tracker loop (re-read `SessionEnding` where the refusal is recognised); a non-boolean `gameMode` in `config.json` must not fail the whole settings load (use the opt-in boolean converter); serialise Windows keyboard sending across each combo's hold. Boot check (#1701): account for visibility changes between watchdog checks. Sub pages (#1687): a rule that targets a disabled page whose id is `"2"` must not open the second enabled page.
+- **Hidden pages and the device wallpaper:** a page option that keeps a page enabled and loaded but takes it off the swipe path, the dots and the rotation, reachable only through Page buttons, a rule or the page list (a Stream Deck style folder, [#1710](https://github.com/ersinkoc/phonebox/issues/1710); the button titles shipped in 0.11.4). A photo background that follows the device wallpaper ([#1722](https://github.com/ersinkoc/phonebox/issues/1722)): a phone-side option, off by default, with one storage permission asked when it is turned on; the picture stays on the phone and is re-read when the panel returns to the front; Android versions or live wallpapers that refuse say why it is unavailable.
+- **macOS: Shift and Option on number keys in Press keys ([#1662](https://github.com/ersinkoc/phonebox/issues/1662)):** claimed by a contributor; on macOS the number row needs `key code` with a modifier, not a typed character. **Waiting on reporters:** the agent that restarts every 5 to 15 minutes in the log of [#1719](https://github.com/ersinkoc/phonebox/issues/1719) (only one restart shows a Discord error, fixed in 0.11.4); whether the boot check of 0.11.4 is enough on slow phones ([#1652](https://github.com/ersinkoc/phonebox/issues/1652)). **Held:** `Microsoft.Data.Sqlite` 11 (a new native SQLite bundle, used only by the Hermes reader) until it can be checked on every platform.
+- **Small follow-ups from the plugin delivery review (0.11.5):** a visible plugin should not open its frame unless the recovery marker was really written (if local storage is full the write fails silently and a hang goes uncounted: make the marker write report success and keep the frame stopped with a reason, keeping the preview exception and the rule against recording hidden panels); the 256 KiB limit measured on the whole data message; gesture reports ignored from inactive Smart Stack cards, and a swipe counted as activity when there is only one page; attention-only plugin cards kept when their plugin is off; a probe timeout in `MainActivity.kt` kept distinct from "recovery unsupported"; superseded inventory failures ignored in Settings; `docs/GUIDE.md` explaining the way out of safe mode; the bundle test in `docs/PLUGINS-DESIGN.md` using the requesting phone's pages, the self-test sequence there, and the Settings preview excluded from marker recovery; and tests that prove each sandbox probe ran, that the message size limit is tested apart from destination validation, same-page `goto` outside the muted burst, and the drag classifier apart from the tap cooldown. Also from the 2026-12-15 documentation reviews: `docs/INTEGRATION-GUIDE.md` (exclude `layout` from the card areas, tell new kinds from existing ones, list the required template updates, correct the device battery platform support) and `docs/QUOTA-ARCHITECTURE.md` (how the table detects stale readings, the behaviour changes of step 2, Codex folder support before its account rows, Linux systems without `pactl`).
 - **Small follow-ups from the 2026-12-10/11 reviews:** a manual Wi-Fi Connect clears the address's bad mark, so
   automatic reconnect doesn't skip it after the next drop ([#1429](https://github.com/ersinkoc/phonebox/pull/1429)); Grok's account matched by the CLI's own
   scope if a report shows the newest entry isn't the one it uses ([#1562](https://github.com/ersinkoc/phonebox/pull/1562)); the minor review notes on the
@@ -57,11 +71,28 @@ people who proposed or prototyped something are credited in the [changelog](../C
   [#46](https://github.com/ersinkoc/phonebox/pull/46)). The first stage is declarative, with no `exec` or `http`; data
   from a script the plugin ships ([#974](https://github.com/ersinkoc/phonebox/issues/974)) is judged after it ships.
   Progress, by the pull requests in `docs/PLUGINS-DESIGN.md` section 11: 1 (the agent's store and routes) is in 0.11.2;
-  2 (Settings › Plugins and the layout editor's catalog) is in review; 3 (delivery to the phone, the panel widget and its
-  sandbox) and 4 (the author guide and an example) are next. Left from 2 for 3: a plugin's own translations in Settings
-  (section 8), the agent's layout checks using a plugin widget's own minimum size, and a way to remove a folder whose
-  name is not a plugin id without leaving Settings.
+  2 (Settings › Plugins and the layout editor's catalog) is in 0.11.3; 3 (delivery to the phone, the panel widget and its
+  sandbox) is in 0.11.5; 4 (the author guide and an example) is next. Left from 3 (kept out to keep that pull request
+  under the size limit): a plugin's own translations in Settings (section 8: the card, the dialogs, the widget list and
+  the option editor) and the agent's layout checks using a plugin widget's own minimum size. Also left: a
+  heartbeat in the Android app that ends a frozen panel nobody touches (the system's unresponsive callback, used now on
+  Android 10 and later, needs an input to notice), plugins on older Android and on iOS (no recovery from a freeze there, so
+  they are off), a run of the sandbox self-test and the recovery on a real phone, an Android 5/6 WebView and an iPhone (only
+  Chromium 158 was tried), closing WebRTC from a frame a plugin adds, a panel window that does not count another live browser window's marker as a crash (the markers are shared by windows of one origin; it needs a per-window heartbeat), and a way to remove a folder whose name is not a
+  plugin id without leaving Settings.
 
+- **Settings redesign** (analysis and plan: [SETTINGS-REDESIGN.md](SETTINGS-REDESIGN.md)): a searchable widget
+  catalog, an easier layout editor and a first-run guide, without a rewrite. Next steps, in order, each its own pull
+  request: (1) the widget list (done: word search, category chips, recent, size chips, drop onto the canvas); (2) the
+  first-run guide (done, in the next release: connect the phone, pick a look from the existing templates, see it on the
+  phone); (3) the editor
+  layout (done: a one-row page head with the rest under **Page settings**, the canvas and the widget search on the first screen, the page tabs in their own scroll box); (4) `needs` / `setup` / `keywords` / `group`
+  in `widgets.json` with badges ("needs a key", "needs the internet", "Windows only"); (5) keyboard operation of the
+  canvas; (6) undo and redo for the layout. Five open questions for the owner are at the end of the document.
+
+- **DeepSeek Harness on the phone** ([#1685](https://github.com/ersinkoc/phonebox/issues/1685), [#1686](https://github.com/ersinkoc/phonebox/pull/1686)): accepted in principle, in three pull requests: the approval bridge (Allow / Deny; the card names the tool and DSH's reason but no arguments, so every card is marked high risk), then sessions (this brings `ZstdSharp.Port`), then the conversation view (its own decision, opt-in). Everything off by default with its own switches.
+- **Sub pages from a shortcut key** ([#1668](https://github.com/ersinkoc/phonebox/issues/1668), [#1687](https://github.com/ersinkoc/phonebox/pull/1687)): step 1 (a page that opens only from a key, with Back) is in review; the ready-made sub pages (Browser, VS Code, Files, Terminal, Music, Discord, AI coding, Meeting deck) come later, one or two per pull request, using only existing widgets and keys.
+- **WorkBuddy session history and per-task usage** ([#1691](https://github.com/ersinkoc/phonebox/pull/1691) to [#1696](https://github.com/ersinkoc/phonebox/pull/1696)): the read-only `workbuddy.db` base, `GET /api/work/history`, the history fold-out in the sessions widget, status and heartbeat changes and per-task usage. Changes were requested on all but the heartbeat one; the status semantics ("not recorded as ended" versus "running now") are settled together with the history endpoint first.
 - **Choosing the phone, made clearer** ([#951](https://github.com/ersinkoc/phonebox/issues/951)): what is left is a
   decision on whether app updates should reach the other phones that have the app, not only the chosen one. Device
   names, one entry per phone, the app version per phone and the missing-phone warning are in.
@@ -212,11 +243,10 @@ people who proposed or prototyped something are credited in the [changelog](../C
   [#942](https://github.com/ersinkoc/phonebox/issues/942)): a page shown over the current one, opened by a tap on a
   widget (a per-widget option, off by default, only on widgets without a tap action) or by a rule's existing `goto`
   with *While active*; out of the dots, the page bar and the overview. Layout only: nothing new is sent to the agent.
-- **Rules: more conditions** ([#943](https://github.com/ersinkoc/phonebox/issues/943)): `not`, all / any and a hold
-  after the condition ends are in; next, new conditions one by one (window and media title matched on the computer only
-  and never sent to the phone, the phone's battery from the app's own report, Discord voice state while connected), and
-  a sentence under each rule in Settings that says what it does. No "open an app" action: the `shortcut` action covers
-  it.
+- **Rules: more conditions** ([#943](https://github.com/ersinkoc/phonebox/issues/943)): `not`, all / any, a hold after
+  the condition ends, the sentence under each rule and the phone's battery level are in; next, window and media title
+  conditions (matched on the computer only and never sent to the phone) and Discord voice state while connected. No
+  "open an app" action: the `shortcut` action covers it.
 - **Rules: screen off while the computer is idle** ([#944](https://github.com/ersinkoc/phonebox/issues/944)): an
   option on the `night` action, off by default, over adb on the phone chosen in **Phone to use** only; it wakes only a
   phone it put to sleep itself and never touches a secure lock screen.
@@ -298,6 +328,12 @@ people who proposed or prototyped something are credited in the [changelog](../C
 
 Agreed in principle, not being built in-house. Say so on the issue before starting.
 
+- **Answer an MCP client's question on the phone (Codex)** ([#1684](https://github.com/ersinkoc/phonebox/issues/1684)): an optional local `ask_on_phone` MCP tool on the agent's loopback port that shows the existing question card (up to six choices; typed answers behind their own second switch), for Codex and any other local MCP client. Both switches off by default, the card labelled "Local MCP" and never a permission, nothing logged or kept, loopback only with a Host/Origin check and a per-install secret, and "ask in the chat" on timeout or with no phone. Registering it with `codex mcp add` is a follow-up pull request. Follows #874.
+- **Agenda: hide the countdown** ([#1697](https://github.com/ersinkoc/phonebox/issues/1697)): a per-widget option *Show time until next event*, on by default; off shows the day and start time and keeps the title, all-day label and the end time of an ongoing event, in the standalone widget and in a Smart Stack.
+- **Power standby for a directly paired Android panel** ([#1690](https://github.com/ersinkoc/phonebox/issues/1690)): the existing *Sleep when the agent stops answering* for a panel that connects only over Wi-Fi: opt-in, with the same reachability checks and grace period, releasing the app's own screen hold so Android's display timeout takes over. Waking the device without adb stays out of scope.
+- **Processes: group by app** ([#1659](https://github.com/ersinkoc/phonebox/issues/1659)): an off-by-default widget option that puts every process of one app in a single row (summed CPU and memory, the process count, the app's icon); macOS by the outermost `.app` bundle, Windows by the program folder or product name, Linux unchanged at first. Ending processes stays per process from the detail sheet.
+- **CI: flaky tests** ([#1653](https://github.com/ersinkoc/phonebox/issues/1653)): the browser-test shards and the quieter web demo logs shipped; `ClaudeQuotaScheduleTests` no longer depends on the wall clock (#1766). Left: the other timing-bound tests as they fail (a Home Assistant voice-deadline test failed once on macOS), and external rate limits (a 429 from a public API fails any test that asserts no console errors).
+- **Lazy-load the language packs** (from [#1652](https://github.com/ersinkoc/phonebox/issues/1652)): the panel parses about 8.7 MB of JavaScript and 70 locale scripts at every cold start; loading only the active language would shorten a slow phone's boot.
 - **Disk temperature and read/write speed as metrics** ([#1630](https://github.com/ersinkoc/phonebox/issues/1630)): from
   LibreHardwareMonitor on Windows and `/proc/diskstats` plus hwmon (`nvme`, `drivetemp`) on Linux, offered to the
   Metric tile, Gauge and Chart like the other metrics; a drive picker in the widget editor, every language.
@@ -409,11 +445,6 @@ Agreed in principle, not being built in-house. Say so on the issue before starti
   senders and subjects behind a widget option, off by default and never logged; an "unread mail from…" rule matched on
   the computer. Read only while shown or used by a rule. OAuth providers later, if asked. The counts and an
   account rule are in review as [#1459](https://github.com/ersinkoc/phonebox/pull/1459); senders, subjects and the "unread mail from…" rule follow.
-- **Rules: a calendar event starts in N minutes** ([#982](https://github.com/ersinkoc/phonebox/issues/982)): a condition
-  next to "a calendar event is on", from N minutes before an event (optionally matched by title) until it starts,
-  all-day events excluded; with `notify`, a meeting reminder from the calendars already set up. No `/api/remind`: a
-  scheduler calling `/api/notify` covers one-off reminders.
-
 - **Claude Code subagents in AI sessions** ([#928](https://github.com/ersinkoc/phonebox/issues/928)): under their
   session, from the subagent transcripts Claude Code writes next to it: type, elapsed time and state (running, just
   finished, or unknown after a long time); the task description only while session titles are shown. A widget option.
@@ -467,6 +498,48 @@ Agreed in principle, not being built in-house. Say so on the issue before starti
   message box in the tray's language, macOS/Linux: stderr and a notification) instead of exiting silently; the
   background services' cancellations during that shutdown stay out of the log.
 
+- **Tool lookup in the system monitor** ([#1770](https://github.com/ersinkoc/phonebox/issues/1770)): the GitHub widget and
+  the other tools started through `ToolProcess` now find a bare name such as `gh` in Homebrew's folders; `SystemMonitor`
+  still starts `nvidia-smi` directly with `Process.Start`, so on a Linux user service with a short PATH it can still be
+  missed. Resolve it with `ToolProcess.Find` the same way.
+- **Panel standby over Wi-Fi, loose ends** ([#1690](https://github.com/ersinkoc/phonebox/issues/1690)): the comment on
+  `markHostAnswer` in `MainActivity.kt` still describes the USB-only behaviour, and the guide should say in one line that
+  a panel whose last answer came over USB keeps its hold until Wi-Fi answers.
+- **Local MCP question: no cooldown when the client gives up** ([#1684](https://github.com/ersinkoc/phonebox/issues/1684)):
+  when the MCP client aborts after the question is posted, the 10-second quiet period after a skip or timeout does not
+  start. Decide whether it should, and let Settings recover from a changed port or a hand-edited `phonebox` entry (the Codex section shows a conflict with no way out).
+- **Sensor tiles after MSI Afterburner** ([#1735](https://github.com/ersinkoc/phonebox/issues/1735)): the CPU temperature
+  and power tiles still say they need LibreHardwareMonitor. The text should name Afterburner as the other source (a new
+  string in all 25 languages), and the 30-second wait before LibreHardwareMonitor is asked again in `CpuSensorSchedule`
+  could be capped.
+- **Linux volume without polling, loose ends** ([#1774](https://github.com/ersinkoc/phonebox/pull/1774)): this applies
+  once the `pactl subscribe` watcher of that pull request is merged. It should keep Remember from overwriting a newer
+  change, read the volume once `pactl` is subscribed so no event is lost at start, and not answer 400 when mute fails
+  after a toggle.
+
+- **FPS meter for the gameplay you choose** ([#1779](https://github.com/ersinkoc/phonebox/issues/1779)): a new Windows
+  widget that reads RivaTuner Statistics Server's shared memory (only while the widget is on a shown page, read only,
+  nothing started in RTSS) and shows the live FPS, the average, 1% low and 0.1% low of the measured stretches only, a
+  60-second chart and Measure / Pause / New buttons. The session lives in the agent's memory. The reader sits next to
+  `AfterburnerSensors.cs` (parser tested on recorded samples, source named on `/api/info`), the widget says what is
+  missing (RTSS not installed, not running, no game, game not detected) and Settings shows the same state.
+- **Custom HTML widgets: cached assets and a warning when the config cannot be stored**
+  ([#1777](https://github.com/ersinkoc/phonebox/issues/1777)): images uploaded once from Settings and served from a
+  per-widget route with `immutable` cache headers, readable from the sandboxed frame like the existing image routes, so
+  a cold start does not download them again through `/api/push`. No persistent origin storage for the frame. Also a
+  visible warning when `store.set('cfg')` fails with `QuotaExceededError` (the panel keeps starting from a stale
+  config) and a longer deadline for `/config` over slow links.
+- **Phone mic and phone volume from the Control Deck** ([#1780](https://github.com/ersinkoc/phonebox/issues/1780)): a
+  *Phone mic on / off / toggle* action for Audio Profiles and Shortcuts that sets `phoneMic.enabled` like the Settings
+  switch (so Android's microphone indicator goes off), and plus/minus or a slider in the Listen widget that sets the
+  phone's media volume, working with `display.volumeKeys` on.
+- **LlamaSwap monitor test: wait for the request** ([#1653](https://github.com/ersinkoc/phonebox/issues/1653)): the
+  pending-headers test sleeps 200 ms and so cannot tell that the request really reached the fake router before the
+  refresh. Give `FakeLlamaSwap` a request counter and wait for it.
+- **Output icons: a picture chosen during Save** ([#1622](https://github.com/ersinkoc/phonebox/issues/1622)): a
+  picture picked in the moment a Save is running is dropped without a message. Either keep the picker disabled during
+  Save or ask the user to pick it again.
+
 ## Waiting on someone else
 
 - **Antigravity IDE quota from 2.39 on** ([#1535](https://github.com/ersinkoc/phonebox/issues/1535)): the IDE now hands its CSRF token over stdin, which PhoneBox
@@ -497,6 +570,8 @@ Agreed in principle, not being built in-house. Say so on the issue before starti
   drop, the agent log around it, and whether the phone leaves Device Manager tell a link drop from PhoneBox.
 - **Grok plan and percent wrong** ([#1558](https://github.com/ersinkoc/phonebox/issues/1558)): if the newest sign-in ([#1562](https://github.com/ersinkoc/phonebox/pull/1562)) doesn't fix it, the names of the
   entries in the `auth.json` PhoneBox reads (`$GROK_HOME/auth.json` when `GROK_HOME` is set, else `~/.grok/auth.json`; never the values) and the card's text tell what is read.
+- **Panel boot on a slow phone** ([#1652](https://github.com/ersinkoc/phonebox/issues/1652)): whether the red "did not start" box clears by itself a few seconds later or the panel stays black; for the latter `adb logcat -d -s PhoneBox PhoneBoxWeb` right after the failed start.
+- **Device volume meter glitch on a Galaxy Tab S2** ([#1649](https://github.com/ersinkoc/phonebox/issues/1649)): whether *Graphics: Safe* (0.11.3) makes the rectangle go away; if not, the meter's `clip-path` fill moves to plain width segments.
 - **Network totals too high on Windows** ([#1536](https://github.com/ersinkoc/phonebox/issues/1536)): `/api/network/adapters`, the ticked adapters and Task Manager at
   the same moment tell which adapter is counted.
 - **Icon layout with Chinese app names** ([#1530](https://github.com/ersinkoc/phonebox/issues/1530)): a screenshot and where it shows.

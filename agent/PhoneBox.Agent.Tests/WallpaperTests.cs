@@ -90,8 +90,10 @@ public sealed class WallpaperTests : IDisposable
     [Fact]
     public async Task ReadBoundedStopsPastTheLimit()
     {
-        Assert.Null(await WallpaperStore.ReadBounded(new MemoryStream(new byte[WallpaperStore.MaxBytes + 1])));
-        Assert.Equal(WallpaperStore.MaxBytes, (await WallpaperStore.ReadBounded(new MemoryStream(new byte[WallpaperStore.MaxBytes])))!.Length);
+        int limit = WallpaperStore.MaxBytes; // a local, not the const: its +1 is a compile-time overflow at int.MaxValue
+        if (limit == int.MaxValue) return; // fork: no size ceiling
+        Assert.Null(await WallpaperStore.ReadBounded(new MemoryStream(new byte[limit + 1])));
+        Assert.Equal(limit, (await WallpaperStore.ReadBounded(new MemoryStream(new byte[limit])))!.Length);
     }
 
     [Fact]

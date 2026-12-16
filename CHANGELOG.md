@@ -2,6 +2,161 @@
 
 ## Unreleased
 
+## 0.11.6 — 2026-12-16
+
+**New widget:** Audio devices, in the Control Deck category: output and microphone selection in one card, tap a device to make it the default.
+
+- **Android: standby for a panel paired over Wi-Fi (#1690)**: the Wi-Fi connection dialog of a directly paired dashboard has a new option, off by default. With it on, the panel lets go of its screen hold once the agent has stopped answering for the standby grace, and Android's own display timeout takes over. A panel whose last answer came over USB keeps its hold until Wi-Fi answers. The ADB standby modes behave as before. Translated into all 25 languages. Thanks @Framarow.
+- **Windows: local MCP clients can ask a question on the phone (#1684)**: Codex and other local MCP clients get an `ask_on_phone` tool. The phone shows the question as a card, and the answer is one of up to six choices or, with a second switch, typed text. Both switches are off by default. *Copy private MCP address* in Settings makes a per-install key and copies the address marked as sensitive; the agent only accepts loopback callers with that key. After a skip or timeout further questions stay in chat for 10 seconds. Setup is in docs/GUIDE.md and the data flow in PRIVACY.md. Registering the tool in Codex from Settings follows separately. Thanks @VladPechenkovsky.
+- **Shortcuts: a key can open a sub page (#1668)**: a page can be switched to **Sub page** under Page settings in Pages, and a shortcut key can then open it (*Opens sub page* on the key): a tap runs the key and opens the page on that phone, holding the key only opens it (or tick *Only when held*), and a key with no command only opens its page. **Back** takes the place of the page dots, and a sub page can open other sub pages. Sub pages stay out of swiping, the page dots, the overview, page rotation, Pages in a ring, the home page and the pages chosen per phone; rules, webhooks, a macro's `page:` step and a Page buttons widget that has the page ticked can still open one. At least one shown page always stays an ordinary page. Translated into all 25 languages. Thanks @jvnvn.
+- **Linux: a computer notification shows once on GNOME (#1550)**: GNOME's notification service passes every notification on to the shell as a second `Notify` call, so each mirrored notification reached the panel twice. The copy it passes on is now recognised by its `x-shell-sender` hint and dropped; an app that really sends the same notification twice still shows both. Thanks @Gorapower.
+- **Windows: CPU temperature and power from MSI Afterburner (#1735)**: while LibreHardwareMonitor's web server is not running, the agent reads the CPU temperature and the whole-CPU power from Afterburner's monitoring shared memory (the source RivaTuner's overlay uses), as long as the CPU temperature and CPU power graphs are on in Afterburner's Monitoring settings. It is read only and local, and stops by itself when Afterburner is not running; LibreHardwareMonitor is asked again every 30 s and takes over as soon as it answers. Settings › Pages says *Sensor source connected · MSI Afterburner*, and `/api/info` reports `sensors.source` (`lhm`, `afterburner` or null). Thanks @PatrickSantoZZ.
+- **Windows: the tray's Open log and Edit config.json work without Notepad (#1783)**: on a computer where Notepad has been removed the two menu items did nothing. They now open the file with the program Windows has for `.log` and `.json` files, or show its "Open with" list. Thanks @vualdirr1.
+- **Audio devices (#1037)**: one Control Deck card, **Audio devices**, with an Output selection and a Microphone selection section: tap a device to make it the default (on Windows and on Linux with `pactl`; on macOS and on Linux without `pactl` the card lists only the system output), with a picked-device list per direction and the same labels as the existing widgets, which stay. Translated into all 25 languages. Thanks @tznOG.
+- **Output selection: an icon for each device (#1622)**: next to each device under *Devices to show* you can pick one of 12 built-in icons or upload a PNG, WEBP or SVG (up to 512 KB), so speakers, headphones and monitors are told apart at a glance. Outputs without an icon look as before. The pictures stay on the computer next to config.json and go only to your paired panels (phone or browser). Translated into all 25 languages. Thanks @metergames.
+- **Windows: Win-CodexBar's command line (#1721)**: the AI quotas read the console program `codexbar-cli.exe` of Win-CodexBar (found on PATH first, then in its default install folder; never the tray program), ask it for its enabled providers and read each one's usage except Claude's. A cost card is read through it too; that is off by default and Win-CodexBar then asks models.dev for prices (PRIVACY.md has the row). Thanks @enesoglu.
+- **Windows: Codex MCP from Settings (#1684)**: Settings › General › Manage Codex MCP installs or removes the `phonebox` entry in Codex CLI (version 0.174.0 or later), through `codex mcp add` and `codex mcp remove`, after you press the button. Installing needs both opt-ins of the local MCP question (removing does not); only the name of the key variable goes to Codex, and removing asks first. Thanks @VladPechenkovsky.
+- **Linux: the volume and Now playing are read when they change, not every second (#1749)**: with `pactl` installed, an open panel no longer makes the agent start `wpctl` (or `pactl`) about once a second. It reads the volume again when `pactl subscribe` reports a change, about two starts a minute instead of sixty, and volume, mute and a new default output still reach the panel within about a second. Without `pactl`, or while the watcher is not running, the read every 900 ms stays. The same goes for Now playing with `playerctl`: one `playerctl --follow` runs while the widget is shown, about six starts a minute instead of fifty-eight. Thanks @Gorapower.
+- **Now playing: optional skip buttons (#945)**: a **Skip buttons** option puts −30 s, −10 s, +10 s and +30 s under the position bar. Off by default; the buttons are disabled on tracks that cannot seek and stop at both ends of the track. Translated into all 25 languages. Thanks @tznOG.
+- **Now playing: pick and resume the phone's media players (#1709)**: on the phone side the widget shows a bar with the media players installed on the phone, found automatically: those with a media browser service or media-button receiver, or that hold a session now. Tapping one pins it (and pauses other playing phone apps), tapping it again returns to Auto, and the pinned player stays shown while it is paused. Play resumes through the media session; when there is no session yet, or you picked the player from the bar, the player's app is opened if it has not started within two seconds; tapping the cover opens the active player to pick a playlist (on Android 10 and later returning may need a tap). Everything stays on the phone; PRIVACY.md and docs/GUIDE.md describe it. Thanks @guelfi.
+- **Page change animation (#1044)**: Settings › General › Page switching has a new option, Slide (as before), Fade or Zoom, for page changes no finger drags: the dots, the overview, arrow keys, rules and webhooks, the return to the home page and `/api/goto`. A swipe keeps its slide, and with reduced motion or the e-ink theme pages change without any animation. Translated into all 25 languages. Thanks @tznOG.
+- **Linux: CPU temperature on processors whose coretemp has no package sensor (#1677)**: the hottest core is shown instead of nothing (some Xeons, for example). A hwmon folder that disappears while the agent runs gives no reading instead of ending the temperature loop. Thanks @gpakoh.
+- **macOS and Linux: tools in Homebrew's folders are found (#1770)**: a Finder-launched macOS app (and a Linux user service) has a short PATH, so the GitHub widget could not start `gh` although it works in a terminal. A tool the agent starts through its shared tool runner by its bare name (`gh` and most other command line tools) is now also looked up in `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`; a file without the execute bit is skipped. A few readers that start their tool themselves, such as `nvidia-smi` on Linux, are not covered yet.
+- **Pages in a ring (#1666)**: Settings › General › Display › Page navigation has a new option, off by default. With it on, the swipe past the last page brings in the first one under your finger, with the normal scroll and snap, and the other way round, instead of a fade-and-slide jump after you lift it. No page or widget is copied (the pages only get a CSS `order`), so Custom HTML frames are not reloaded. With reduced motion, the e-ink setting or fewer than three pages it does nothing and the wrap stays as it is. Translated into all 25 languages. Thanks @S-Zicari.
+
+## 0.11.5 — 2026-12-15
+
+- **AI sessions: OpenCode in a terminal (#1759)**: with **Show OpenCode sessions** on, sessions of OpenCode run in a
+  terminal (no background service) now reach the AI sessions widget: working or idle, model, tokens and outcome. They are
+  read from OpenCode's own database (`~/.local/share/opencode/opencode.db`), read-only and without any message text; the
+  title only while **Show OpenCode session titles** is on. A session the service already reports keeps the service's row.
+  OpenCode in WSL is still read through its service only. Thanks @park-gwimong.
+- **Device batteries: AULA and AJAZZ keyboards on their 2.4 GHz dongle (#1708)**: on Windows, the AULA F108 Pro and the
+  AJAZZ AK820 MAX show their battery on the Device batteries widget. Off by default (Settings › General › Device
+  batteries › Read AULA and AJAZZ keyboard batteries); the read is one request for the level, nothing is changed on the
+  keyboard.
+- **Clock: a Blinking colon option (#1706)**: turn it off to keep the colon between the hours and the minutes steady.
+  On by default, so saved clocks keep blinking. Translated into all 25 languages.
+- **Linux: the agent no longer crashes when it stops (#1745)**: quitting it, `systemctl --user stop`, a logout or an
+  update ended with an unhandled `ObjectDisposedException` and a core dump (exit code 134). It now exits with 0.
+- **Listen to PC audio: not started from the settings preview (#1742)**: the preview in Settings is a second panel with its
+  own player, so the button there played a second, out-of-sync copy of the computer's sound. It stays off in the preview.
+- **The listening sign is opaque on the white theme and e-ink (#1752)**: it was half-transparent black and showed as a grey
+  smear over the card behind it.
+- **Plugins: the widget on the phone and the panel (#40)**: a plugin you switched on now shows up on the phone. The
+  agent tells each phone which plugins it may fetch (only those that are on, whose files still match what you approved and
+  that a page of that phone uses) and serves a plugin's files to the paired phone over USB or Wi-Fi (and to a paired browser).
+  The widget runs in a sandboxed frame inside a second frame the panel writes: no network, no storage, no popups and no way
+  to navigate, so a plugin that sets its own address (also to one that answers with nothing) is stopped before a request
+  leaves. It is given its own options, the pushed values whose keys it declared and the readings it declared (each whole),
+  and nothing else, at most once a second. When the plugin is off, removed, changed or not installed, the widget (and a
+  Smart Stack card) says so instead of "Unknown widget". A plugin that tries to leave its frame, or that was running at two
+  panel restarts in a row, stays paused on that phone until its files change. Where the engine cannot hold a plugin in its
+  frame, or the app cannot restart a panel that a plugin freezes, plugins are off on that device with a reason: the Android
+  app (10 and later) ends a renderer the system reports as unresponsive (it notices when you touch the screen) and the panel
+  loads again; older Android, an Android 10 whose WebView runs in a single process, and the iOS app run no plugin for now; a browser panel leaves a frozen tab to you. WebRTC from a
+  frame a plugin adds itself is not closed. A plugin's touch and swipe reports count only after a real touch, one in three
+  seconds. The live preview in the layout editor draws the widget of a plugin that is on once it is saved on a page. Also:
+  iOS no longer opens links tapped inside a framed widget in Safari (Custom HTML included), and a Custom HTML widget only
+  takes data from the panel itself. Not in this step: a plugin's own translations in Settings and its own minimum size in the
+  layout checks. Translated into all 25 languages.
+## 0.11.4 — 2026-12-14
+
+- **Turn pages with the mouse wheel (#966)**: over the panel (in a browser, or on a desktop next to the desk) the wheel
+  turns one page at a time, like the arrow keys, with about 300 ms of quiet between steps so a flick does not run through
+  every page. It never turns the page over a widget that scrolls or uses the wheel itself, while you type or edit, or
+  while a sheet, the overview, a permission prompt or the night screen is up. Page-only change.
+- **Discord: stopping the agent is no longer reported as a crash (#1719)**: when the agent stopped while Discord did not
+  answer, the pending request ended as "Discord did not answer" instead of a cancellation, and the host logged it as a
+  failed background service. A stop is now a stop; only Discord's own silence is a timeout.
+- **Now playing: a Show volume option**: the card can hide its volume row and mute button (on by default). The old
+  **Volume** option is now called **Volume row sets the playing app's own volume**; saved cards keep working.
+  Translated into all 25 languages.
+- **macOS: Spotify's position bar (#1715) and Deezer's cover (#1705)**: Spotify on macOS 26 could publish a position of 0
+  with a timestamp older than the track, and the bar ran minutes ahead of the song; for Spotify and Music a position of 0
+  now asks the player for its real position. Deezer on macOS 27 announced the same track under a new id about once a
+  second, so its cover blinked and reloaded; the cover now stays.
+- **Antigravity quota with agy 1.5.22 and later (#1683)**: the card reads the limits through `agy usage --json`.
+- **Lyrics: the highlighted line stays inside the list (#1650)**: a long synced lyric no longer pokes out of the widget
+  as the highlight moves, in left-to-right and right-to-left languages.
+- **WorkBuddy: a quiet session shows an age (#1695)**: a session whose heartbeat stopped shows how long ago the last beat
+  was ("42 s", "3 min") in the session's details instead of calling it "stale", which read as a verdict that the chat had
+  ended; the row's own badge is unchanged.
+- **Linux: the adb server survives an agent restart (#1676)**: the agent starts the adb server in its own systemd user
+  scope, so a restart or a self-update no longer kills the adb that scrcpy, Android Studio and others share. It needs
+  `systemd-run` on the computer; without it the adb server is started as before.
+- **Agenda: text no longer overlaps at larger font sizes (#1673)**: localized all-day labels stay apart from the event
+  title, and short time labels keep the titles aligned.
+- **Pages: a template, Second brain (#1672)**: Agenda and today's checklist on top, a note, unread mail and a focus
+  timer below, from the existing widgets. Translated into all 25 languages.
+- **Page buttons: your own button titles (#1710)**: the **Page buttons** widget has a new **Button titles** option, one
+  `page=title` per line, where the page is its name, its number or its id (`Music=Tunes`, `3=Back`). A button without a
+  line keeps its page's name, and a tap still opens that page. Translated into all 25 languages.
+- **Windows: keys from the App console reach games (#1647)**: every shortcut was sent with all its keys going down and up in
+  one batch, so each key was held for 0 ms and a game that polls the keyboard once per frame (Assetto Corsa EVO) never saw
+  it. The keys of a combo now stay down for 40 ms before they are released (the same for every shortcut the agent presses:
+  Shortcuts, Dictation, rules), and they are always released, even when sending fails midway. For games that read raw
+  scan codes and ignore ordinary key events there is a new switch, **Settings › General › App console › Game mode: send
+  hardware scan codes** (off by default; arrows, Insert/Delete, Home/End, Page Up/Down and the keypad's Enter and / carry
+  the E0 prefix). A game running as administrator blocks input from a normal program (Windows UIPI), so PhoneBox has to
+  run as administrator too for its keys to reach it; the guide says so. Translated into all 25 languages.
+- **Windows: no "adb.exe - Application Error 0xc0000142" box at shutdown (#1658)**: the agent already held adb back for a
+  minute after Windows announced the end of the session, but the announcement can arrive after the adb server is gone, and
+  the agent's own fallback could then start a new server. The agent now also asks Windows whether a shutdown has begun
+  (a cancelled shutdown clears it at once), waits a second and checks again before it starts the adb server after a lost
+  connection, and every adb start the agent makes itself (the updater, Wi-Fi ADB, the phone microphone) is refused while
+  the session ends. A program you start yourself that runs adb is not covered, and a real shutdown has not been
+  confirmed on a machine that showed the box, so the issue stays open for feedback.
+- **The wallpaper and page photos on older Android System WebViews (#1689)**: on a phone whose WebView is 83 to 86 the
+  wallpaper, a page's photo background and the dimming over them could shrink to nothing and show a plain page; they are
+  drawn again, and so are a few other full-size layers (the Jellyfin poster, the Steam library cover, the
+  note editor and the camera notice) and the small corner badges (the media switch and the Discord dots, which keep
+  their mirrored place in right-to-left languages). Page-only change.
+- **The "panel did not start" box on slow phones (#1652)**: the red box no longer appears after 8 seconds while the panel
+  is still loading on a slow phone. The panel now keeps waiting while the page is still loading (up to 40 seconds of
+  visible time; time while the page is hidden does not count) and reports a problem at once when the page has finished
+  loading and the panel still did not start, or when the 40 seconds are over.
+- **Settings: the layout editor puts the canvas first**: on **Settings › Pages** the page head is now one row (icon, name,
+  **Shown**, **Home page**) with a **Page settings** button that opens the rest: move the page, **Replace with template**,
+  duplicate, export, **Clear**, delete, **Back home after**, the photo background and the page appearance. The canvas starts
+  about 170 px higher, so on a 1366 × 768 screen the canvas and the widget search are both visible without scrolling. Below
+  the canvas the inspector and the widget list sit side by side, and the list stays in view next to a long inspector and
+  scrolls inside its own box. The page tabs scroll in their own box when there are many pages, so **New page**, **Export**
+  and **Import** stay close, and the LibreHardwareMonitor and nvidia-smi settings that Windows shows under the canvas moved
+  below the widget list. A narrow window still shows one column. Page-only change; translated into all 25 languages.
+- **Settings: a setup guide for a new install**: on a computer that no phone has connected to yet and whose pages are
+  still the ones PhoneBox ships, **Settings › Pages** opens with a **Set up PhoneBox** card above the page tabs, in three
+  steps. **Connect your phone** shows the USB state as it changes (plug in, tap Allow on the phone, install the app) or,
+  for Wi-Fi, **Turn on Wi-Fi pairing**: it says what it does, then switches Wi-Fi on, saves, restarts the agent for a
+  moment and opens the pairing codes when the page is back. **Pick a look** (Desk, Work and AI, Calm, Control deck, or
+  **Keep the standard pages**) switches on a short list of pages, adds the ones you do not have yet and switches the others
+  off; nothing is deleted or copied, so another look brings everything back with its edits. It also asks for your city,
+  because the weather starts at Tallinn. **See it on your phone** saves and shows the first page on the phone. **Skip**
+  hides the card for this tab, **Don't show again** for good, and the new **Setup guide** row under **Layout** in the index
+  opens it at any time. It never shows for a computer with a phone, or with pages you have changed. Page-only change;
+  translated into all 25 languages.
+- **Rules: a sentence under each rule, and the phone's battery level (#943)**: under every rule, **Settings › Rules**
+  now says in plain words what it does, written from the rule's own settings and kept up to date as you edit it: *When
+  the CPU load is 90% or higher for 30 s, show the notification “CPU busy”. It stays active for 20 s after the condition
+  ends. Only on Mon, Tue.* It covers all / any groups, **not**, the wait, the hold, the days and hours, the rest time,
+  the undo of a **while active** rule and the CPU's own 15 s wait, in all 25 languages. Two new conditions, from the
+  battery report the Android app already sends every 30 s (nothing new is read or sent; an iOS panel sends none, so they
+  never hold there): **the phone battery is at or below N %** (20 by default, only while the phone is not charging, as
+  for a device battery) and **the phone battery is at or above N %** (80 by default, charging or not). A report older
+  than 3 minutes no longer counts. The *a calendar event starts in N minutes* condition (#982) came in 0.10.5.
+- **Settings: a better widget list in the layout editor**: the **Add a widget** list searches by words in any order
+  (`weather forecast`, `forecast weather`): every word has to match the widget's name (in the panel language or in
+  English), description, type or category, accents ignored, and the best match comes first (an exact name, then the start
+  of a name). When no widget has all the words, the ones that match some of them are shown and the list says so. Category
+  chips with counts (and **On this page**) narrow the list, the count under them reads "12 of 163 widgets", and the last
+  eight widgets you added come first under **Recently used** (kept in this browser, not in the config). Each entry shows
+  its size and the minimum it can shrink to and, if the pages use it, on how many pages. **Drag an entry onto the canvas**
+  to place it on the cell you drop it on, by the same rules as adding it: it moves in at an edge, shrinks toward its
+  minimum size when it has to, and nothing is placed on a taken cell (the cells light up as you drag; on the automatic
+  Upright layout, which has no cells of its own, it goes where a click would put it). `/` jumps to the search and the
+  arrow keys move over the list; clicking or pressing Enter still adds the widget. Plugin widgets work the same way.
+  Page-only change; translated into all 25 languages.
+
 ## 0.11.3 — 2026-12-13
 
 - **Plugins, the Settings screen (#40)**: **Settings › General › Plugins** (System) lists the plugins installed on this
