@@ -60,6 +60,8 @@ public sealed class AgentConfig
     public ClaudeConfig Claude { get; set; } = new();
     /// <summary>Symbols for the Stocks widget watchlist.</summary>
     public List<string> Stocks { get; set; } = [];
+    /// <summary>The stock watchlist and the Stock forum on the phone (off by default). The watchlist above stays saved.</summary>
+    public bool StockEnabled { get; set; }
     /// <summary>WorkBuddy sessions and phone approvals (off by default).</summary>
     public WorkBuddyConfig WorkBuddy { get; set; } = new();
     /// <summary>Cursor agent-transcript sessions on the AI sessions widget (off by default).</summary>
@@ -99,6 +101,9 @@ public sealed class AgentConfig
     /// <summary>Hermes Agent sessions on the AI sessions widget (off by default).</summary>
     [JsonConverter(typeof(HermesSectionJsonConverter))]
     public HermesConfig Hermes { get; set; } = new();
+    /// <summary>DeepSeek Harness sessions on the AI sessions widget (off by default). Read-only from DSH's projection cache.</summary>
+    [JsonPropertyName("dsh")]
+    public DshConfig Dsh { get; set; } = new();
     /// <summary>Cline sessions on the AI sessions widget (off by default). They are read from the session records
     /// Cline writes in its own data folder; nothing is asked of the network.</summary>
     [JsonPropertyName("cline")]
@@ -419,7 +424,7 @@ public sealed class PingConfig
 
 public sealed class NightConfig
 {
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; }
     public string Start { get; set; } = "00:30";
     public string End { get; set; } = "07:30";
     public double Brightness { get; set; } = 0.02;
@@ -901,6 +906,15 @@ public sealed class ClineConfig
     public bool Sessions { get; set; }
     /// <summary>Show each Cline session's title on the phone. The title is the one Cline wrote for the session, or
     /// its first question, so it stays off the phone until you turn it on, like Pi's and Vibe's.</summary>
+    public bool ShareSessionTitles { get; set; }
+}
+
+public sealed class DshConfig
+{
+    /// <summary>Show recent DeepSeek Harness sessions on the AI sessions widget (off by default).</summary>
+    public bool Sessions { get; set; }
+    /// <summary>Show each DSH session's title on the phone. It stays off the phone until you turn it on, like the
+    /// other tools' titles.</summary>
     public bool ShareSessionTitles { get; set; }
 }
 
@@ -1988,6 +2002,7 @@ public sealed partial class ConfigStore(string path)
         c.MiniMaxCode ??= new(); // a hand-edited "minimaxCode": null must not break the session monitor
         c.Hermes ??= new(); // a hand-edited "hermes": null must not break the sessions read
         c.Cline ??= new(); // a hand-edited "cline": null must not break the Cline sessions
+        c.Dsh ??= new(); // a hand-edited "dsh": null must not break the session monitor
         c.OpenCode ??= new();
         c.CommandCode ??= new(); // a hand-edited "commandCode": null must not break the session monitor
         c.Bridge ??= new(); // a hand-edited "bridge": null must not break /api/config or the clipboard poll
@@ -2638,6 +2653,8 @@ internal static class SoundTone
 /// </summary>
 public sealed class LlamaSwapConfig
 {
+    /// <summary>Turn the llama-swap monitor and its widget on (off by default; it also needs an address below).</summary>
+    public bool Enabled { get; set; }
     /// <summary>The server address, e.g. <c>http://127.0.0.1:8080</c> (empty = off).</summary>
     [JsonConverter(typeof(LenientStringJsonConverter))]
     public string Url { get; set; } = "";

@@ -63,10 +63,11 @@
   "hermes": { "sessions": false, "shareSessionTitles": false, "office": false, "shareTaskTitles": false, "taskLimit": 24 },
   // Cline sessions on the AI sessions widget (off by default); "shareSessionTitles" shows each session's own title
   "cline": { "sessions": false, "shareSessionTitles": false },
+  "dsh": { "sessions": false, "shareSessionTitles": false },
   // Live Codex quotas read through the Codex CLI (off by default; Settings › General › AI quotas & CodexBar)
   "codexBar": { "providers": ["claude", "codex", "antigravity", "grok", "vibe"], "codexLiveQuota": false },
   // llama-swap (the local LLM router) stats on the phone: its address (empty = off) and the poll interval in seconds
-  "llamaSwap": { "url": "", "refreshSeconds": 60 },
+  "llamaSwap": { "enabled": false, "url": "", "refreshSeconds": 60 },
   // Corsair headsets, mice and keyboards, and AULA / AJAZZ wireless keyboards on their 2.4 GHz dongle, on the
   // Device batteries widget (Windows; off by default): the agent asks their USB receiver, cable or dongle for the
   // battery level. Settings › General › Device batteries
@@ -76,6 +77,7 @@
   // the phone answer. "watchWsl" adds OpenCode inside running WSL distros, "shareSessionTitles" the session titles.
   "opencode": { "phoneApprovals": false, "sessions": false, "timeoutSec": 90, "alwaysCountdownSec": 10, "watchWsl": false, "shareSessionTitles": false },
   "stocks": [],
+  "stockEnabled": false,
   // WorkBuddy task progress and change summaries (off by default). "showProgress" is the outer switch: while it is off
   // the tasks and changes-index folders are not read at all. "shareSessionTitles" is the inner one, and only its text:
   // the running step's subject and the names of the files a turn touched are sentences from the chat, so with this off
@@ -161,7 +163,7 @@
 
   // Night mode: between these times the screen dims and only the clock stays. Tap to wake it for 30 s.
   // torch: a flashlight icon on the night screen (off, flash or screen), turned off after torchMin minutes (1, 5 or 15).
-  "night": { "enabled": true, "start": "00:30", "end": "07:30", "brightness": 0.02, "torch": "off", "torchMin": 5 },
+  "night": { "enabled": false, "start": "00:30", "end": "07:30", "brightness": 0.02, "torch": "off", "torchMin": 5 },
 
   // Clock seconds, return to the first page after N idle seconds (0 = never), vibrate on session events, a message when a session finishes,
   // switch pages with the phone's volume keys

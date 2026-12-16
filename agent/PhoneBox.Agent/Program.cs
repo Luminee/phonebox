@@ -775,14 +775,14 @@ app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor,
 // Quotes for the Stocks widget: the watchlist comes from Config.Stocks.
 app.MapGet("/api/stocks", (StockService stocks, ConfigStore cfg) =>
 {
-    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks")) return Results.NotFound();
+    if (!cfg.Get().StockEnabled || !cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks")) return Results.NotFound();
     var (quotes, updated, error) = stocks.Snapshot();
     return Results.Json(new { quotes, updated, error });
 });
 // Intraday minute prices for one symbol (the Stocks widget's chart mode).
 app.MapGet("/api/stocks/minutes", async (StockService stocks, ConfigStore cfg, string? code) =>
 {
-    if (!cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks" && w.Str("mode") == "chart")) return Results.NotFound();
+    if (!cfg.Get().StockEnabled || !cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "stocks" && w.Str("mode") == "chart")) return Results.NotFound();
     var (points, prev, date, updated, error) = await stocks.MinutesAsync(code ?? "");
     return points is null
         ? Results.Json(new { error = error ?? "no data" }, statusCode: 404)
@@ -792,7 +792,7 @@ app.MapGet("/api/stocks/minutes", async (StockService stocks, ConfigStore cfg, s
 // Guba (East Money stock forum) latest posts for one stock code, e.g. "002317".
 app.MapGet("/api/guba", async (ConfigStore cfg, string? code, int? count) =>
 {
-    if (code is null || !cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "guba"
+    if (code is null || !cfg.Get().StockEnabled || !cfg.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "guba"
         && (w.Str("code") ?? "002317").Trim() == code)) return Results.NotFound();
     var (posts, updated, error) = await GubaFeed.LatestAsync(code, count ?? 10);
     return posts is null

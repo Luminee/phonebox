@@ -590,6 +590,8 @@ nav a { border: 1px solid transparent; padding: 10px 12px; }
 .wg-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .wg-filters select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
 .wg-filter-count { margin-inline-start: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sess-src + .sess-src { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sess-src h4 { margin: 0 0 8px; font-size: 13px; }
 
 
 
@@ -943,8 +945,9 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="data">
+      <div class="card" data-area="data" id="stocksCard">
         <h3 data-i18n="s.stocks.title">Stock watchlist</h3>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="stockEnabled" aria-labelledby="stockEnabledLabel"><span></span></label> <span id="stockEnabledLabel" data-i18n="s.stocks.enable">Enable stock quotes and stock forum</span></div>
         <div class="field"><label for="stockSymbols" data-i18n="s.stocks.symbols">Symbols (one per line, up to 20)</label>
           <textarea id="stockSymbols" data-bind="stocks" data-type="stock-symbols" rows="3" spellcheck="false" placeholder="sh000001&#10;hk00700&#10;usaapl"></textarea>
           <span class="hint" data-i18n="s.stocks.hint">Use sh, sz or bj for mainland China, hk for Hong Kong, and us for US stocks.</span>
@@ -1237,7 +1240,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:6px 0 0" data-i18n="s.phoneMic.muteNote">Mute only silences the mic on this computer; while the phone mic is on, the phone keeps recording. Turn it off to stop recording.</p>
       </div>
 
-      <div class="card" data-status="night.enabled" data-area="device">
+      <div class="card" data-status="night.enabled" data-area="features" id="nightCard">
         <h3 data-i18n="s.night.title">Night mode</h3>
         <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="night.enabled"><span></span></label> <span data-i18n="s.night.enable">Dim the screen at night and show only the clock</span></div>
         <div class="grid2">
@@ -1423,7 +1426,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="display.lockPhoneWithShortcut"> <span data-i18n="s.kiosk.lockPhoneWithShortcut">Sleep the phone with the Lock shortcut: also turn the phone screen off whenever the Lock shortcut is run (ADB required)</span></label>
       </div>
 
-      <div class="card" data-status="charge.enabled" data-area="device">
+      <div class="card" data-status="charge.enabled" data-area="features" id="chargeCard">
         <h3 data-i18n="s.battery.title">Battery care</h3>
         <p class="hint" style="margin:0 0 12px"><span data-i18n="s.battery.leadHead">A phone that is plugged in all the time wears its battery out. PhoneBox can keep it between two</span>
           <span data-i18n="s.battery.leadMid">levels by switching the phone's power on and off. Phones cannot stop charging by themselves without root, so the power is switched</span>
@@ -1486,12 +1489,31 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <label class="check"><input type="checkbox" data-bind="vibe.shareSessionTitles"> <span data-i18n="s.vibe.shareSessionTitles">Show Vibe session titles on the phone (Vibe writes a title for each session)</span></label>
       </div>
 
-      <div class="card" data-area="ai" data-keywords="zcode MiniMax Code">
+      <div class="card" data-area="ai" data-keywords="zcode MiniMax Code Cline DSH" id="sessionsMoreCard">
         <h3 data-i18n="w.sessions">AI sessions</h3>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.moreSessions.lead">More session sources for the AI sessions widget (off by default). Each switch only turns its own source on or off.</p>
+        <div class="sess-src">
+          <h4>zcode</h4>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="zcode.sessions" aria-labelledby="zcodeSessionsLabel"><span></span></label> <span id="zcodeSessionsLabel" data-i18n="s.zcode.sessions">Show zcode sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="zcode.shareSessionTitles"> <span data-i18n="s.zcode.shareSessionTitles">Show zcode session titles on the phone (zcode writes a title for each session)</span></label>
+        </div>
+        <div class="sess-src">
+          <h4>MiniMax Code</h4>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="minimaxCode.sessions" aria-labelledby="minimaxCodeSessionsLabel"><span></span></label> <span id="minimaxCodeSessionsLabel" data-i18n="s.minimaxCode.sessions">Show MiniMax Code sessions</span></div>
         <label class="check"><input type="checkbox" data-bind="minimaxCode.shareSessionTitles"> <span data-i18n="s.minimaxCode.shareSessionTitles">Show MiniMax Code session titles on the phone (MiniMax Code writes a title for each session)</span></label>
+        </div>
+        <div class="sess-src">
+          <h4 data-i18n="s.cline.title">Cline sessions</h4>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.cline.hint">Show recent Cline sessions on the AI sessions widget (off by default). Cline keeps its session records under ~/.cline/data/sessions (or CLINE_SESSION_DATA_DIR). Only the session's id, working directory, status, model, times and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="cline.sessions" aria-labelledby="clineSessionsLabel"><span></span></label> <span id="clineSessionsLabel" data-i18n="s.cline.sessions">Show Cline sessions</span></div>
+        <label class="check"><input type="checkbox" data-bind="cline.shareSessionTitles"> <span data-i18n="s.cline.shareSessionTitles">Show Cline session titles on the phone (Cline writes a title for each session)</span></label>
+        </div>
+        <div class="sess-src">
+          <h4 data-i18n="s.dsh.title">DSH sessions</h4>
+        <p class="hint" style="margin:0 0 12px" data-i18n="s.dsh.hint">Show recent DeepSeek Harness sessions on the AI sessions widget (off by default). Read-only from DSH's local projection cache (~/.dsh/storages/session_projcache); only session metadata and token counters, no prompts or replies.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="dsh.sessions" aria-labelledby="dshSessionsLabel"><span></span></label> <span id="dshSessionsLabel" data-i18n="s.dsh.sessions">Show DSH sessions</span></div>
+        <label class="check"><input type="checkbox" data-bind="dsh.shareSessionTitles"> <span data-i18n="s.dsh.shareSessionTitles">Show DSH session titles on the phone</span></label>
+        </div>
       </div>
 
       <div class="card" data-status="commandCode.sessions" data-area="ai" id="commandCodeCard">
@@ -1511,12 +1533,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="field" style="margin-top:8px"><label for="hermesTaskLimit" data-i18n="s.hermes.taskLimit">Kanban tasks per board (1-200)</label><input id="hermesTaskLimit" type="number" min="1" max="200" data-bind="hermes.taskLimit" data-type="int"></div>
       </div>
 
-      <div class="card" data-status="cline.sessions" data-area="ai">
-        <h3 data-i18n="s.cline.title">Cline sessions</h3>
-        <p class="hint" style="margin:0 0 12px" data-i18n="s.cline.hint">Show recent Cline sessions on the AI sessions widget (off by default). Cline keeps its session records under ~/.cline/data/sessions (or CLINE_SESSION_DATA_DIR). Only the session's id, working directory, status, model, times and token counters are kept; prompts, replies and tool arguments are never shown, stored or sent.</p>
-        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="cline.sessions" aria-labelledby="clineSessionsLabel"><span></span></label> <span id="clineSessionsLabel" data-i18n="s.cline.sessions">Show Cline sessions</span></div>
-        <label class="check"><input type="checkbox" data-bind="cline.shareSessionTitles"> <span data-i18n="s.cline.shareSessionTitles">Show Cline session titles on the phone (Cline writes a title for each session)</span></label>
-      </div>
+
 
       <div class="card" data-area="device" id="bridgeCard" style="display:none">
         <h3 data-i18n="s.bridge.title">Phone bridge</h3>
@@ -1536,9 +1553,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <div class="row" style="margin-bottom:8px"><label class="check"><input type="checkbox" id="computerNotificationsTitleOnly" data-bind="computerNotifications.titleOnly"> <span data-i18n="s.computerNotifications.titleOnly">Title only (no message body)</span></label></div>
       </div>
 
-      <div class="card" data-area="ai">
+      <div class="card" data-area="ai" id="llamaSwapCard">
         <h3 data-i18n="s.llamaswap.title">llama-swap stats</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.llamaswap.hint">Show the llama-swap router on a llama-swap widget: which models are loaded, the requests in flight with their elapsed time, requests and tokens for today, and the generation speed (off by default). Only counters, model names, the router version, the time of the last request, and the id and elapsed time of each in-flight request are sent to the phone — no prompts, requests or responses.</p>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="llamaSwap.enabled" aria-labelledby="llamaSwapEnabledLabel"><span></span></label> <span id="llamaSwapEnabledLabel" data-i18n="s.llamaswap.enable">Enable llama-swap stats</span></div>
         <div class="field" style="max-width:420px;margin-bottom:8px"><label data-i18n="s.llamaswap.url" for="llamaSwapUrl">Server address (empty = off)</label><input id="llamaSwapUrl" type="text" data-bind="llamaSwap.url" placeholder="http://127.0.0.1:8080" autocomplete="off" spellcheck="false"></div>
         <div class="field" style="max-width:420px"><label data-i18n="s.llamaswap.refresh" for="llamaSwapRefresh">Refresh every (seconds)</label><input id="llamaSwapRefresh" type="number" min="10" max="3600" data-bind="llamaSwap.refreshSeconds" data-type="int"></div>
       </div>
@@ -3101,6 +3119,8 @@ const WIDGET_EXTENSION = {
   obs: ['obs'], 'obs-mixer': ['obs'], 'obs-scenes': ['obs'], 'obs-sources': ['obs'], 'obs-recording': ['obs'],
   'obs-replay': ['obs'], 'obs-transition': ['obs'], 'obs-camera': ['obs'],
   sessions: ['cursor', 'pi', 'gentleShell', 'antigravity', 'vibe', 'commandCode', 'hermes'],
+  'llama-swap': ['llamaSwap'],
+  stocks: ['stock'], guba: ['stock'], chargecare: ['charge'],
 };
 // the extension's row, so the hint can name it and a click can lead there
 function widgetExtension(type) {
@@ -9429,6 +9449,7 @@ const AREAS = [
   { id: 'data', key: 's.area.data' },
   { id: 'connections', key: 's.area.connections' },
   { id: 'device', key: 's.area.device' },
+  { id: 'features', key: 's.area.features' },
   { id: 'ai', key: 's.area.ai' },
   { id: 'system', key: 's.area.system' },
   { id: 'extensions', key: 's.area.extensions' },
@@ -9473,6 +9494,7 @@ const EXTENSIONS = [
   { id: 'photos', card: 'photosCard', bind: 'photos.enabled', group: 's.ext.g.data' },
   { id: 'cameras', card: 'camerasCard', bind: 'cameras.enabled', group: 's.ext.g.data' },
   { id: 'ping', card: 'pingCard', bind: 'ping.enabled', group: 's.ext.g.data' },
+  { id: 'stock', card: 'stocksCard', bind: 'stockEnabled', group: 's.ext.g.data' },
   { id: 'commandCode', card: 'commandCodeCard', bind: 'commandCode.sessions', group: 's.ext.g.ai' },
   { id: 'hermes', card: 'hermesCard', bind: 'hermes.sessions', group: 's.ext.g.ai' },
   { id: 'cursor', card: 'cursorCard', bind: 'cursor.sessions', group: 's.ext.g.ai' },
@@ -9480,6 +9502,7 @@ const EXTENSIONS = [
   { id: 'gentleShell', card: 'gentleShellCard', bind: 'gentleShell.sessions', group: 's.ext.g.ai' },
   { id: 'antigravity', card: 'antigravityCard', bind: 'antigravity.sessions', group: 's.ext.g.ai' },
   { id: 'vibe', card: 'vibeCard', bind: 'vibe.sessions', group: 's.ext.g.ai' },
+  { id: 'llamaSwap', card: 'llamaSwapCard', bind: 'llamaSwap.enabled', group: 's.ext.g.ai' },
   { id: 'discord', card: 'discordCard', bind: 'discord.enabled', group: 's.ext.g.chat' },
   { id: 'slack', card: 'slackCard', bind: 'slack.enabled', group: 's.ext.g.chat' },
   { id: 'trello', card: 'trelloCard', bind: 'trello.enabled', group: 's.ext.g.chat' },
@@ -9494,6 +9517,8 @@ const EXTENSIONS = [
   { id: 'bambu', card: 'bambuCard', bind: 'bambu.enabled', group: 's.ext.g.print' },
   { id: 'octoprint', card: 'octoprintCard', bind: 'octoPrint.enabled', group: 's.ext.g.print' },
   { id: 'steam', card: 'steamCard', bind: 'steam.enabled', group: 's.ext.g.game' },
+  { id: 'night', card: 'nightCard', bind: 'night.enabled', group: 's.ext.g.features' },
+  { id: 'charge', card: 'chargeCard', bind: 'charge.enabled', group: 's.ext.g.features' },
 ];
 function extBox(ext) { return ext.card ? document.querySelector(`#${ext.card} [data-bind="${ext.bind}"]`) : null; }
 function extOn(ext) { const box = extBox(ext); return box ? !!box.checked : true; }

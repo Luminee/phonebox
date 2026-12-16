@@ -608,10 +608,12 @@ public sealed class LlamaSwapMonitor(ConfigStore config, ILogger<LlamaSwapMonito
 
     private string Url()
     {
+        if (UrlOverride is not null) return UrlOverride.Trim();
+        var settings = config?.Get()?.LlamaSwap;
+        if (settings is null || !settings.Enabled) return "";
         // Config.Normalize keeps the trailing slash when the address has a path, and the relative endpoints
         // (api/version, api/events) must resolve under that path - so it is kept, not trimmed.
-        var u = UrlOverride ?? config?.Get()?.LlamaSwap.Url ?? "";
-        return u.Trim();
+        return (settings.Url ?? "").Trim();
     }
 
     private async Task<JsonElement?> GetAsync(Uri baseUri, string path, CancellationToken ct)
