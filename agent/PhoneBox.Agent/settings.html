@@ -586,6 +586,10 @@ nav a { border: 1px solid transparent; padding: 10px 12px; }
 .wg-row.locked .switch { opacity: .45; pointer-events: none; }
 .wg-row.locked .wg-hint { color: var(--warn); }
 .wg-row.locked .wg-nm { text-decoration: none; }
+.wg-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 14px; margin: 0 0 12px; }
+.wg-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.wg-filters select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
+.wg-filter-count { margin-inline-start: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 
 
@@ -869,6 +873,20 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
       <div class="card" data-area="widgets" id="widgetsCard">
         <h3 data-i18n="s.widgets.title">Widgets</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.widgets.lead">Every widget a page can hold, by category. Switch one off and it leaves the add list and the pages the phone reads; its settings stay.</p>
+        <div class="wg-filters">
+          <label><span data-i18n="s.widgets.filterExt">Extension</span>
+            <select id="wgFilterExt" onchange="renderWidgets()">
+              <option value="all" data-i18n="s.widgets.filterExtAll">All extensions</option>
+              <option value="off" data-i18n="s.widgets.filterExtOff">Extension disabled</option>
+              <option value="on" data-i18n="s.widgets.filterExtOn">Extension enabled</option>
+            </select></label>
+          <label><span data-i18n="s.widgets.filterState">Widget switch</span>
+            <select id="wgFilterState" onchange="renderWidgets()">
+              <option value="all" data-i18n="s.widgets.filterStateAll">All</option>
+              <option value="off" data-i18n="s.widgets.filterStateOff">Switched off</option>
+            </select></label>
+          <span class="wg-filter-count" id="wgFilterCount" aria-live="polite"></span>
+        </div>
         <div id="widgetList"></div>
       </div>
       <div class="card" data-area="system" id="appearanceSettings"></div>
@@ -9550,10 +9568,20 @@ function setWidgetOff(type, off) {
 function renderWidgets() {
   const host = $('widgetList');
   if (!host || !catalog || !catalog.widgets) return;
-  const groups = [...new Set(catalog.widgets.map((d) => d.category || 'Other'))];
-  host.replaceChildren(...groups.flatMap((g) => [
+  // Filters only change what the list shows; neither one touches a widget's saved state.
+  const extFilter = $('wgFilterExt')?.value || 'all';
+  const stateFilter = $('wgFilterState')?.value || 'all';
+  const visible = catalog.widgets.filter((d) => {
+    const extDisabled = !!widgetExtension(d.type);
+    if (extFilter === 'off' && !extDisabled) return false;
+    if (extFilter === 'on' && extDisabled) return false;
+    if (stateFilter === 'off' && !widgetOff(d.type)) return false;
+    return true;
+  });
+  const groups = [...new Set(visible.map((d) => d.category || 'Other'))];
+  host.replaceChildren(...(visible.length ? groups.flatMap((g) => [
     h('div', { class: 'wg-cat' }, g),
-    ...catalog.widgets.filter((d) => (d.category || 'Other') === g).map((d) => {
+    ...visible.filter((d) => (d.category || 'Other') === g).map((d) => {
       // the extension decides first: while it is off the widget cannot be turned on here, and its own switch only says
       // what will apply once the extension is back
       const ext = widgetExtension(d.type);
@@ -9572,7 +9600,9 @@ function renderWidgets() {
           : (widgetOff(d.type) ? h('span', { class: 'wg-hint' }, t('s.widgets.off')) : null),
         h('label', { class: 'switch' }, sw, h('span', {})));
     })
-  ]));
+  ]) : [h('p', { class: 'hint', style: { margin: 0 } }, t('s.widgets.filterNone'))]));
+  const count = $('wgFilterCount');
+  if (count) count.textContent = t('s.widgets.filterCount', { shown: visible.length, total: catalog.widgets.length });
 }
 
 // hides or shows every extension's card, then lets the index, the filter and the chips follow the same answer
