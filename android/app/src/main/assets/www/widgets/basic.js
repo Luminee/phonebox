@@ -1479,8 +1479,20 @@ W.sessions = {
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
     const toolIcon = (tool) => tool === 'claude' ? '✳' : tool === 'codex' ? '◎' : tool === 'cursor' ? '◆' : tool === 'opencode' ? '◈' : tool === 'antigravity' ? Q_STYLE.antigravity.logo : tool === 'grok' ? Q_STYLE.grok.logo : tool === 'workbuddy' ? '❖' : tool === 'pi' ? 'π' : tool === 'gentle-shell' ? '❯' : tool === 'vibe' ? '◇' : tool === 'zcode' ? '⬡' : tool === 'minimax-code' ? '✻' : tool === 'commandcode' ? '⌘' : tool === 'hermes' ? '☿' : tool === 'cline' ? '⌬' : tool === 'kiro' ? Q_STYLE.kiro.logo : tool === 'dsh' ? '🐋' : '◎';
+    // DSH wears its own whale mark (dsh-icon.svg, a CSS mask that follows the text colour) instead of an emoji.
+    const toolGlyph = (tool) => tool === 'dsh' ? h('span', 'dsh-ico') : toolIcon(tool);
     const toolTitle = (tool) => tool === 'claude' ? 'Claude Code' : tool === 'codex' ? 'Codex' : tool === 'cursor' ? 'Cursor' : tool === 'opencode' ? 'OpenCode' : tool === 'antigravity' ? 'Antigravity' : tool === 'grok' ? 'Grok' : tool === 'workbuddy' ? 'WorkBuddy' : tool === 'pi' ? 'Pi' : tool === 'gentle-shell' ? 'Gentle Shell' : tool === 'vibe' ? 'Mistral Vibe' : tool === 'zcode' ? 'zcode' : tool === 'minimax-code' ? 'MiniMax Code' : tool === 'commandcode' ? 'Command Code' : tool === 'hermes' ? 'Hermes' : tool === 'cline' ? 'Cline' : tool === 'kiro' ? 'Kiro' : tool === 'dsh' ? 'DeepSeek Harness' : 'Codex';
     const ageText = (since) => Date.now() - since < 60_000 ? 'just now' : shortDur(Date.now() - since) + ' ago';
+    // Row-only labels: friendly model names and a rounded age ("~6h") that leaves the name room on a phone.
+    const MODEL_LABELS = { 'deepseek-v4.1-flash-1214': '公司 Flash' };
+    const modelLabel = (model) => MODEL_LABELS[model] || model;
+    const approxAge = (since) => {
+      const mins = Math.max(0, Math.floor((Date.now() - since) / 60000));
+      if (mins < 1) return t('time.now');
+      if (mins < 60) return tpv('~{m}m', { m: mins });
+      const hrs = Math.round(mins / 60);
+      return hrs < 24 ? tpv('~{h}h', { h: hrs }) : tpv('~{d}d', { d: Math.round(hrs / 24) });
+    };
     // A session's title is the main label and the project folder goes under it: Claude Code sends it only while
     // Settings › Claude Code › "Show session titles on the phone" is on, OpenCode only while "Show OpenCode session
     // titles" is on, Antigravity only while "Show Antigravity chat titles on the phone" is on, and Hermes only while
@@ -1684,14 +1696,14 @@ W.sessions = {
       const dismiss = () => { stopConversation(); stopUsage(); backdrop.remove(); document.removeEventListener('keydown', onKey); if (openDetail && openDetail.dismiss === dismiss) openDetail = null; };
       close.addEventListener('click', dismiss);
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dismiss(); });
-      panel.append(h('div', 'session-panel-head', h('span', null, toolIcon(s.tool) + ' ' + toolTitle(s.tool)), close), title);
+      panel.append(h('div', 'session-panel-head', h('span', null, toolGlyph(s.tool), ' ', toolTitle(s.tool)), close), title);
       const rows = [
         ['Folder', folderOf(s) || null],
         ['Status', statusText(s)],
         ['Started', s.startedAt ? ageText(s.startedAt) : null],
         ['Last activity', s.since ? ageText(s.since) : null],
         ['Current turn', s.status === 'busy' && s.turnStartedAt ? shortDur(Date.now() - s.turnStartedAt) : null],
-        ['Model', s.model], ['Reasoning', s.effort],
+        ['Model', modelLabel(s.model)], ['Reasoning', s.effort],
         ['Session tokens', s.totalTokens != null ? tokens(s.totalTokens) : null],
         ['Input / output', s.inputTokens != null || s.outputTokens != null ? `${tokens(s.inputTokens)} / ${tokens(s.outputTokens)}` : null],
         ['Cached input', s.cachedInputTokens != null ? tokens(s.cachedInputTokens) : null],
@@ -1841,16 +1853,16 @@ W.sessions = {
               h('span', 'sess-step-mark', st.status === 'completed' ? '✓' : st.status === 'in_progress' ? '◌' : '○'),
               h('span', 'sess-step-subject', st.subject || '—')))) : null;
           const row = h('button', 'sess ' + s.status + (stale ? ' stale' : ''),
-            h('span', 'st'), h('span', 'tl ' + s.tool, toolIcon(s.tool)),
+            h('span', 'st'), h('span', 'tl ' + s.tool, toolGlyph(s.tool)),
             // inside the name's column, so the bar and the list sit under the meta line across its width
             h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [
               folderOf(s),
-              [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s),
+              [modelLabel(s.model), s.effort].filter(Boolean).join(' · ') || statusText(s),
               // the running step's name, unless the full list below already shows it (past the 50 steps sent, it doesn't)
               prog ? tpv('{done}/{total} steps', { done: prog.done, total: prog.total })
                 + (prog.current && (detail !== 'full' || !prog.steps?.some((st) => st.status === 'in_progress')) ? ' · ' + prog.current : '') : '',
             ].filter(Boolean).join(' · ')), bar, list),
-            h('span', 'ds', shortDur(Date.now() - s.since)),
+            h('span', 'ds', approxAge(s.since)),
             stale ? h('span', 'stale-badge', tp('stale')) : null);
           row.type = 'button';
           row.addEventListener('click', () => openDetails(s));

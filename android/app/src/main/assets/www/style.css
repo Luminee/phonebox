@@ -868,6 +868,8 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
    steps, a little less smooth than a fade and far cheaper. */
 html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiting .st, html.beat-2 .ls-dot.on, html.beat-2 .cam-live.on .cam-dot { opacity: .35; }
 .sess .tl { font-size: 12px; width: 14px; text-align: center; flex: 0 0 14px; }
+.dsh-ico { display: inline-block; width: 15px; height: 15px; flex: 0 0 15px; vertical-align: -2px; background-color: currentColor; -webkit-mask: url(dsh-icon.png) center / contain no-repeat; mask: url(dsh-icon.png) center / contain no-repeat; }
+.sess .tl.dsh { font-size: 0; width: 15px; flex: 0 0 15px; }
 .sess .tl.claude { color: #d97757; }
 .sess .tl.codex { color: #e5e7eb; }
 .sess .tl.cursor { color: #67e8f9; }
